@@ -1,0 +1,7 @@
+{
+  "appId": "com.makan.customer",
+  "appName": "MAKAN",
+  "webDir": "../web/.next-mobile",
+  "backgroundColor": "#f8f4ee",
+  "ios": { "contentInset": "never" }
+}

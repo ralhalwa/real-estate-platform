@@ -6,3 +6,5 @@ out/
 *.tsbuildinfo
 
 .next-production/
+.next-mobile/
+.next-mobile-dev/

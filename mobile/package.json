@@ -1,0 +1,21 @@
+{
+  "name": "makan-customer-app",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "cd ../web && NEXT_PUBLIC_MAKAN_MOBILE=1 BAYT_BUILD_DIR=.next-mobile-dev npm run dev -- --port 3010",
+    "build": "cd ../web && NEXT_PUBLIC_MAKAN_MOBILE=1 BAYT_BUILD_DIR=.next-mobile npm run build",
+    "sync": "npm run build && cap sync",
+    "open:ios": "cap open ios",
+    "open:android": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3"
+  }
+}

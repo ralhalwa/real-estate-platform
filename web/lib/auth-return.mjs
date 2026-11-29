@@ -23,7 +23,7 @@ export function authRedirect(origin,kind) {
 }
 export function cleanAuthReturn(href) {
  const url=new URL(href);
- for(const key of ['auth','code','error','error_code','error_description'])url.searchParams.delete(key);
+ for(const key of ['auth','code','sb_flow_id','error','error_code','error_description'])url.searchParams.delete(key);
  const info=inspectAuthReturn(href);
  if(info.isAuthReturn)url.hash='';
  return url.pathname+url.search+url.hash;

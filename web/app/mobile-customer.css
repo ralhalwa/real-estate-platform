@@ -1,0 +1,128 @@
+.customer-app {
+  --app-background: #f8f4ee;
+  --app-paper: #fffdf9;
+  --app-ink: #30251d;
+  --app-accent: #714b34;
+  --app-line: #e7ddd1;
+  --app-gutter: max(18px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --app-tabs: calc(68px + env(safe-area-inset-bottom));
+  background: var(--app-background);
+  padding-block-end: var(--app-tabs);
+}
+
+.customer-app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 10;
+  padding: calc(7px + env(safe-area-inset-top)) var(--app-gutter) 7px;
+  background: var(--app-paper);
+  border-block-end: 1px solid var(--app-line);
+}
+
+.customer-app-header .makan-logo { width: 111px; height: 42px; }
+.customer-app-header .language-btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding-inline: 12px;
+  border: 1px solid var(--app-line);
+  border-radius: 24px;
+  color: var(--app-ink);
+}
+
+.customer-app-tabs {
+  position: fixed;
+  z-index: 20;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  height: var(--app-tabs);
+  padding: 5px var(--app-gutter) env(safe-area-inset-bottom);
+  border-block-start: 1px solid var(--app-line);
+  background: var(--app-paper);
+  box-shadow: 0 -6px 24px #30251d0b;
+}
+
+.customer-app-tabs button {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  border: 0;
+  background: transparent;
+  color: #66594e;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.customer-app-tabs button span {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 30px;
+  border-radius: 16px;
+}
+
+.customer-app-tabs button[aria-current] { color: var(--app-ink); }
+.customer-app-tabs button[aria-current] span { background: #eadcc9; }
+.customer-app .toast { bottom: calc(var(--app-tabs) + 12px); }
+
+.customer-app .makan-customer-site { background: var(--app-background); }
+.customer-app .makan-customer-content {
+  width: min(calc(100% - 2 * var(--app-gutter)), 1040px);
+  padding-block: 16px 28px;
+}
+
+.customer-app .customer-app-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: end;
+  min-height: clamp(166px, 27vw, 245px);
+  overflow: hidden;
+  border: 0;
+  border-radius: 23px;
+  padding: 22px;
+  color: white;
+  background: #36271d;
+}
+
+.customer-app-hero img,
+.customer-app-hero::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.customer-app-hero img { z-index: -2; object-fit: cover; object-position: center 55%; }
+.customer-app-hero::after { content: ''; z-index: -1; background: linear-gradient(0deg, #24180feb, #24180f05 85%); }
+.customer-app .customer-app-hero h1 { color: white; font-size: clamp(29px, 6vw, 44px); margin: 0; }
+
+.customer-app :is(.filter-bar, .extra-filters, .property-card) { border-radius: 19px; }
+.customer-app .makan-property .property-image { aspect-ratio: 16 / 10; height: auto; }
+.customer-app .makan-property .save-btn { width: 44px; height: 44px; }
+.customer-app .makan-property .property-content { padding: 15px 17px; }
+.customer-app .makan-property .property-title { font-size: 18px; }
+.customer-app .makan-property .property-price { font-size: 21px; }
+.customer-app .customer-app-account-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.customer-app .customer-app-guest p { margin-block: 16px; }
+.customer-app .makan-footer { padding-block: 12px; }
+.customer-app .makan-footer .footer-top { padding-block: 0; }
+.customer-app .makan-footer :is(.brand-link, .footer-bottom) { display: none; }
+.customer-app .makan-footer .footer-top button { min-height: 44px; }
+
+@media (max-width: 600px) {
+  .customer-app .makan-surface .filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 8px; padding: 10px; }
+  .customer-app .makan-surface .filter-bar .search-field { grid-column: 1 / -1; grid-row: auto; }
+  .customer-app .makan-surface .filter-bar > select { grid-column: auto; width: 100%; min-width: 0; }
+  .customer-app .makan-surface .filter-bar > .button { grid-column: auto; width: auto; padding-inline: 9px; }
+  .customer-app .makan-surface .filter-bar > :is(select, button, .search-field) { min-height: 44px; }
+  .customer-app .makan-card-grid { grid-template-columns: minmax(0, 1fr); gap: 17px; }
+  .customer-app .dialog { max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px); }
+  .customer-app :is(input:not([type='file']), select, textarea) { font-size: 16px; }
+}

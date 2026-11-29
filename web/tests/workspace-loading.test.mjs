@@ -64,3 +64,13 @@ test('agents with office memberships load only the assigned office IDs',async()=
 });
 
 test('office managers request only IDs of offices they actively manage',async()=>{const client=fakeClient('customer',false,[{user_id:'ali',office_id:'managed',office_role:'manager',membership_status:'active'},{user_id:'ali',office_id:'unrelated',office_role:'agent',membership_status:'active'}]);await fetchWorkspace(client,'ali');assert.deepEqual(client.started.find(x=>typeof x==='object'),{table:'offices',column:'id',ids:['managed']})});
+
+test('the customer app scopes listings and inquiries even when an administrator signs in',async()=>{
+ const client=fakeClient('admin');
+ const snapshot=await fetchWorkspace(client,'ali',true);
+ assert.ok(client.filters.some(filter=>filter.table==='listings'&&filter.column==='approval_status'&&filter.value==='approved'));
+ assert.ok(client.filters.some(filter=>filter.table==='leads'&&filter.column==='customer_user_id'&&filter.value==='ali'));
+ assert.equal(client.started.includes('offices'),false);
+ assert.deepEqual(snapshot.people,[]);
+ assert.deepEqual(snapshot.favorites,['property']);
+});
