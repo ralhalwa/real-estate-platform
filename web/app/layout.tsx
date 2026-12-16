@@ -1,3 +1,4 @@
+import '@fontsource-variable/plus-jakarta-sans';
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import './modern.css';
