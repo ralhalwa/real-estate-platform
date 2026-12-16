@@ -295,17 +295,17 @@ body.customer-app {
 @media(max-width:360px){.customer-app .member-shortcuts button {font-size:12px;gap:4px}.member-shortcuts {margin-inline:8px}}
 
 /* Sent inquiry */
-.customer-app .dialog:has(>.customer-inquiry,>.filter-sheet,>.personal-editor,>.recovery-editor,>.legal-reader) {
+.customer-app .dialog:has(>.customer-inquiry,>.filter-sheet,>.personal-editor,>.recovery-editor,>.legal-reader,>.alert-center) {
   width:100%;max-width:540px;height:100dvh;max-height:100dvh;margin:0 auto;
   padding:0;border:none;border-radius:0;background:var(--app-background);
   color:var(--app-ink);font-family:'Plus Jakarta Sans Variable',Arial,sans-serif;overflow-y:auto;
 }
-.customer-app .dialog:has(>.customer-inquiry,>.filter-sheet,>.personal-editor,>.recovery-editor,>.legal-reader) .dialog-head {
+.customer-app .dialog:has(>.customer-inquiry,>.filter-sheet,>.personal-editor,>.recovery-editor,>.legal-reader,>.alert-center) .dialog-head {
   position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;
   background:var(--app-background);border:0;padding:calc(env(safe-area-inset-top) + 10px) var(--app-gutter) 15px;
 }
-.customer-app .dialog:has(>.customer-inquiry,>.filter-sheet,>.personal-editor,>.recovery-editor,>.legal-reader) .dialog-head h2 {font:800 26px/1.3 'Plus Jakarta Sans Variable',Arial,sans-serif;letter-spacing:-.5px}
-.customer-app .dialog:has(>.customer-inquiry,>.filter-sheet,>.personal-editor,>.recovery-editor,>.legal-reader) .icon-btn {background:white;color:var(--app-ink);border:none;border-radius:50%;width:44px;height:44px}
+.customer-app .dialog:has(>.customer-inquiry,>.filter-sheet,>.personal-editor,>.recovery-editor,>.legal-reader,>.alert-center) .dialog-head h2 {font:800 26px/1.3 'Plus Jakarta Sans Variable',Arial,sans-serif;letter-spacing:-.5px}
+.customer-app .dialog:has(>.customer-inquiry,>.filter-sheet,>.personal-editor,>.recovery-editor,>.legal-reader,>.alert-center) .icon-btn {background:white;color:var(--app-ink);border:none;border-radius:50%;width:44px;height:44px}
 .customer-inquiry {display:grid;gap:16px;padding:0 var(--app-gutter) calc(24px + env(safe-area-inset-bottom));grid-template-columns:minmax(0,1fr)}
 .customer-inquiry :is(.inquiry-property,.sent-message,.sent-contact) {height:auto;background:white;border:0;border-radius:21px;overflow:hidden;box-shadow:0 3px 16px #10254206}
 .customer-inquiry .inquiry-photo {aspect-ratio:2.2;border-radius:20px}
@@ -447,3 +447,41 @@ body.customer-app {
 .customer-app .legal-reader section h3 {display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .legal-reader section h3 span {display:grid;place-items:center;flex:none;width:36px;height:36px;background:var(--soft);border-radius:12px;color:var(--app-accent)}
 .customer-app .legal-reader button {display:flex;align-items:center;justify-content:center;gap:9px;border:none;border-radius:15px;min-height:50px;font-weight:700;font-size:15px;background:var(--app-ink);color:white}
+
+/* Notifications */
+.customer-app .alerts-bell,.alert-center button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;color:var(--app-ink);font-size:13px;font-weight:700;border:none;padding:0;background:none}
+.customer-app .alerts-bell{position:relative;margin-inline:auto 10px;width:44px;border-radius:50%;background:white}
+.alerts-bell span{position:absolute;top:-2px;inset-inline-end:-2px;background:#90662e;color:white;font-size:11px;line-height:19px;width:19px;border-radius:50%}
+.alert-center{padding:0 var(--app-gutter) calc(24px + env(safe-area-inset-bottom))}
+.alerts-tools,.alerts-tabs{display:flex;align-items:center;gap:5px}
+.alerts-tools{margin-bottom:14px}
+.alerts-tools strong{margin-inline-end:auto;font-size:12px;color:#805c28}
+.alerts-tools button:last-child{width:44px;border-radius:50%;background:white}
+.alerts-tools button:first-of-type{font-size:12px}
+.alerts-tabs{background:var(--soft);padding:4px;border-radius:18px}
+.alerts-tabs button{flex:1;border-radius:15px;color:var(--muted)}
+.alerts-tabs [aria-pressed=true],.alerts-empty button{background:var(--app-ink);color:white}
+.customer-app .alert-center h3{font-size:16px;font-weight:800;margin:24px 0 12px}
+.alert-center .alert-item,.alerts-group{width:100%;border-radius:21px;background:white;box-shadow:0 3px 16px #10254208}
+.alert-center .alert-item{padding:16px;gap:15px;margin-bottom:12px;text-align:start;justify-content:start;color:var(--muted);font-weight:500;line-height:1.5}
+.alert-item strong,.alert-item small{display:block}
+.alert-item strong{font-size:15px;color:var(--app-ink);font-weight:800;margin-bottom:3px}
+.alert-item small{font-size:11px;margin-top:5px}
+.alert-photo{position:relative;flex:none}
+.alert-photo img{width:66px;height:70px;border-radius:14px}
+.alert-photo svg{position:absolute;bottom:-4px;inset-inline-end:-5px;padding:4px;background:var(--soft);border:2px solid white;color:#805c28;border-radius:50%}
+.alert-item i{margin-inline-start:auto;align-self:start;margin-top:7px;width:9px;height:9px;flex:none;background:var(--app-accent);border-radius:50%}
+.alerts-group{padding-inline:18px;margin:12px 0}
+.alerts-group button{width:100%;min-height:64px;justify-content:space-between;font-size:14px}
+.alerts-group button+button{border-top:1px solid var(--app-line)}
+.alerts-group span{width:46px;padding:3px;background:#788393;border-radius:20px}
+.alerts-group span:before{display:block;content:'';width:22px;height:22px;border-radius:50%;background:white}
+.alerts-group [aria-checked=true] span{background:var(--app-ink)}
+.alerts-group [aria-checked=true] span:before{margin-inline-start:auto}
+.alert-center p{font-size:13px;line-height:1.7;color:var(--muted)}
+.alerts-empty{text-align:center;padding:70px 16px}
+.alerts-empty>svg{background:var(--soft);color:#805c28;width:68px;height:68px;padding:19px;border-radius:50%}
+.alerts-empty button{margin:20px auto;padding-inline:22px;border-radius:14px}
+[dir=rtl] .alerts-back svg{transform:scaleX(-1)}
+.customer-app:not(:has(.customer-app-header)) .demo-banner{padding-block-start:calc(10px + env(safe-area-inset-top))}
+.customer-app .sent-contact strong{display:block;margin-block-end:4px}

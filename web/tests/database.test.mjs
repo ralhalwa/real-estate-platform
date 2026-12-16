@@ -19,7 +19,12 @@ create table storage.objects(id uuid primary key default gen_random_uuid(),bucke
 alter table storage.objects enable row level security;
 create function storage.foldername(text) returns text[] language sql immutable as $$select (string_to_array($1,'/'))[1:array_length(string_to_array($1,'/'),1)-1]$$;
 grant usage on schema storage to authenticated;grant insert,select,delete on storage.objects to authenticated;
-`);await db.exec(await readFile(new URL('../supabase/001_initial.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/003_office_staff.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/004_user_management.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/005_saved_property_history.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/006_office_manager_reviews.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/007_workspace_only_listings.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/008_listing_details.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/009_profile_photos.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/010_workspace_profile_photos.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/011_listing_agent_profiles.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/012_guest_property_browsing.sql',import.meta.url),'utf8'));for(const [name,id] of Object.entries(ids))await db.query('insert into auth.users(id,email) values($1,$2)',[id,name+'@example.com']);await db.exec(`insert into public.user_roles values('${ids.admin}','admin'),('${ids.agent}','agent')`)});
+`);await db.exec(await readFile(new URL('../supabase/001_initial.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/003_office_staff.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/004_user_management.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/005_saved_property_history.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/006_office_manager_reviews.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/007_workspace_only_listings.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/008_listing_details.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/009_profile_photos.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/010_workspace_profile_photos.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/011_listing_agent_profiles.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/012_guest_property_browsing.sql',import.meta.url),'utf8'));
+await db.exec('create publication supabase_realtime');
+for(const name of ['013_customer_notifications','014_approved_price_alerts']){
+ await db.exec(await readFile(new URL('../supabase/'+name+'.sql',import.meta.url),'utf8'));
+}
+for(const [name,id] of Object.entries(ids))await db.query('insert into auth.users(id,email) values($1,$2)',[id,name+'@example.com']);await db.exec(`insert into public.user_roles values('${ids.admin}','admin'),('${ids.agent}','agent')`)});
 after(async()=>{await db.close()});
 test('registration gives customer role only, with no metadata privilege escalation',async()=>{await owner(`insert into auth.users(id,email,raw_user_meta_data) values('00000000-0000-0000-0000-000000000005','attack@example.com','{"role":"admin","full_name":"Test"}')`);const r=await owner("select role from public.user_roles where user_id='00000000-0000-0000-0000-000000000005'");assert.deepEqual(r.rows.map(x=>x.role),['customer'])});
 test('agent can submit a pending listing',async()=>{await as('authenticated',ids.agent,`insert into public.listings(id,agent_user_id,title,description,city,district,purpose,property_type,price,currency,area_sqm,image_urls) values('${listing}','${ids.agent}','Test home','A sufficiently detailed property description','دمشق','المالكي','sale','house',100000,'USD',140,array['https://example.com/home.jpg'])`);const r=await as('authenticated',ids.agent,`select approval_status from public.listings where id='${listing}'`);assert.equal(r.rows[0].approval_status,'pending')});
@@ -53,6 +58,31 @@ test('guests can browse but cannot save listings or send inquiries',async()=>{
 });
 test('customer can submit a valid inquiry, cannot choose a different agent',async()=>{await as('authenticated',ids.customer,`insert into public.leads(id,listing_id,customer_user_id,assigned_agent_user_id,customer_name,customer_phone,message) values('${lead}','${listing}','${ids.customer}','${ids.agent}','Customer','+963900000000','Can I arrange a viewing?')`);await assert.rejects(as('authenticated',ids.customer,`insert into public.leads(listing_id,customer_user_id,assigned_agent_user_id,customer_name,customer_phone,message) values('${listing}','${ids.customer}','${ids.stranger}','Customer','+963900000000','Can I arrange a viewing?')`))});
 test('unrelated customers cannot read private leads or other profiles',async()=>{const l=await as('authenticated',ids.stranger,'select * from public.leads');assert.equal(l.rows.length,0);const p=await as('authenticated',ids.stranger,'select * from public.profiles');assert.equal(p.rows.length,1);assert.equal(p.rows[0].id,ids.stranger)});
+test('inquiry alerts are private, read-only except read state, and skip repeat statuses',async()=>{
+ await assert.rejects(as('anon',null,'select * from public.notifications'));
+ await assert.rejects(as('authenticated',ids.customer,"update public.notifications set event='accepted'"));
+ await owner('begin');
+ try{
+  for(const status of ['accepted','accepted','rejected']){
+   await as('authenticated',ids.agent,`select public.update_lead('${lead}','${status}')`);
+  }
+  const read='update public.notifications set is_read=true returning event';
+  assert.equal((await as('authenticated',ids.stranger,read)).rows.length,0);
+  assert.deepEqual((await as('authenticated',ids.customer,read)).rows.map(r=>r.event).sort(),['accepted','rejected']);
+ }finally{await owner('rollback')}
+});
+test('saved home alerts wait for approval and track availability',async()=>{
+ await owner('begin');
+ try{
+  await as('authenticated',ids.customer,`insert into public.favorites(user_id,listing_id) values('${ids.customer}','${listing}')`);
+  const events=async()=> (await as('authenticated',ids.customer,'select event from public.notifications order by event')).rows.map(r=>r.event);
+  await as('authenticated',ids.agent,`update public.listings set price=price-1 where id='${listing}'`);
+  assert.deepEqual(await events(),[]);
+  await as('authenticated',ids.admin,`select public.review_listing('${listing}','approved','Approved')`);
+  for(const status of ['rented','available'])await as('authenticated',ids.agent,`update public.listings set availability_status='${status}' where id='${listing}'`);
+  assert.deepEqual(await events(),['available','price_drop','rented']);
+ }finally{await owner('rollback')}
+});
 test('only assigned staff can update leads and internal notes stay private',async()=>{await assert.rejects(as('authenticated',ids.stranger,`select public.update_lead('${lead}','closed','intrusion')`),/Access denied/);await as('authenticated',ids.agent,`select public.update_lead('${lead}','contacted','Internal viewing note')`);const l=await as('authenticated',ids.customer,`select status from public.leads where id='${lead}'`);assert.equal(l.rows[0].status,'contacted');const n=await as('authenticated',ids.customer,'select * from public.lead_notes');assert.equal(n.rows.length,0);const staff=await as('authenticated',ids.agent,'select * from public.lead_notes');assert.equal(staff.rows.length,1)});
 test('listing details are optional, validated, and return edits to review',async()=>{
  const before=(await owner(`select published_at from public.listings where id='${listing}'`)).rows[0];

@@ -30,7 +30,7 @@ export default function MobileCollection({saved,guest,lang,homes,messages,listin
   const results=empty?[]:saved?homes.filter(h=>(filter==='all'||filter===h.purpose)&&matches(h.title,h.city,h.district)).map(renderHome)
     :messages.slice().sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)).map(lead=>{
       const home=listings.find(l=>l.id===lead.listing_id);
-      const closed=['closed','lost'].includes(lead.status);
+      const closed=['closed','lost','rejected'].includes(lead.status);
       if((filter!=='all'&&closed!==(filter==='closed'))||!matches(home?.title,home?.district,lead.message))return null;
       const src=image(home?.image_urls[0]);
       return <button className="inquiry-tile" key={lead.id} onClick={()=>open(lead)}>
