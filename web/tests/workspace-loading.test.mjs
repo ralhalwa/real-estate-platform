@@ -74,3 +74,9 @@ test('the customer app scopes listings and inquiries even when an administrator 
  assert.deepEqual(snapshot.people,[]);
  assert.deepEqual(snapshot.favorites,['property']);
 });
+test('the agent listing editor loads enabled location choices',async()=>{
+ const client=fakeClient('agent');
+ const snapshot=await fetchWorkspace(client,'ali');
+ assert.equal(snapshot.locations[0].name,'دمشق');
+ assert.ok(client.filters.some(f=>f.table==='locations'&&f.column==='enabled'&&f.value===true));
+});

@@ -1,8 +1,9 @@
 import type {SupabaseClient} from '@supabase/supabase-js';
+import type {Area} from './governorates';
 import type {Listing,Person,Lead,Office,OfficeMember} from './model';
 import {officeDirectory} from './office-directory.mjs';
 import {createRequestCache} from './request-cache.mjs';
-export type WorkspaceSnapshot={listings:Listing[];profile:Person|null;roles:string[];members:OfficeMember[];favorites:string[];leads:Lead[];people:Person[];offices:Office[];allRoles:{user_id:string;role:string}[];allMembers:OfficeMember[];locations:{id:string;name:string;enabled:boolean}[]};
+export type WorkspaceSnapshot={listings:Listing[];profile:Person|null;roles:string[];members:OfficeMember[];favorites:string[];leads:Lead[];people:Person[];offices:Office[];allRoles:{user_id:string;role:string}[];allMembers:OfficeMember[];locations:Area[]};
 export const workspaceRequests=createRequestCache();
 export async function fetchWorkspace(client:SupabaseClient,userId:string|null,customerOnly=false):Promise<WorkspaceSnapshot>{
  const snapshot:WorkspaceSnapshot={listings:[],profile:null,roles:[],members:[],favorites:[],leads:[],people:[],offices:[],allRoles:[],allMembers:[],locations:[]};
@@ -37,6 +38,11 @@ export async function fetchWorkspace(client:SupabaseClient,userId:string|null,cu
   const {data,error}=await client.from('offices').select('*').in('id',[...new Set(snapshot.members.map(m=>m.office_id))]);
   if(error)throw error;
   snapshot.offices=data||[];
+ }
+ if(!customerOnly&&snapshot.roles.includes('agent')&&!snapshot.roles.includes('admin')&&!snapshot.members.some(m=>m.office_role==='manager'&&m.membership_status==='active')){
+  const {data,error}=await client.from('locations').select('*').eq('enabled',true).order('name');
+  if(error)throw error;
+  snapshot.locations=data||[];
  }
  return snapshot;
 }

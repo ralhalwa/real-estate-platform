@@ -1,0 +1,175 @@
+body:has(.workspace-home) .dialog:has(.user-editor-form,.workspace-confirmation){margin:auto;background:white;color:#102542;border:1px solid #e8e5df;border-radius:22px;width:min(94vw,490px);max-height:90dvh;overflow:auto;padding:0;font:600 14px/1.55 'Plus Jakarta Sans Variable',Arial,sans-serif;box-shadow:0 20px 60px #10254226}
+body:has(.workspace-home) .dialog::backdrop{background:#10254266}
+body:has(.workspace-home) .dialog:not(.wide,.makan-auth) .dialog-head{background:#faf9f6;padding:19px 24px;border-bottom:1px solid #e8e5df;color:#102542;z-index:2}
+body:has(.workspace-home) .dialog:not(.wide,.makan-auth) :is(h2,h3){font:800 20px/1.45 'Plus Jakarta Sans Variable',Arial,sans-serif;color:#102542;margin:0;letter-spacing:-.4px}
+body:has(.workspace-home) .dialog:not(.wide,.makan-auth) :is(.user-editor-form,.workspace-confirmation){padding:22px 24px;display:grid;gap:17px}
+body:has(.workspace-home) .dialog:not(.wide,.makan-auth) p{color:#617084;font:500 14px/1.65 'Plus Jakarta Sans Variable',Arial,sans-serif;margin:0}
+body:has(.workspace-home) .dialog:not(.wide,.makan-auth) p[role=alert]{color:#a03c32;padding:12px}
+body:has(.workspace-home) .dialog:not(.wide,.makan-auth) label{display:grid;gap:7px;color:#102542;font:700 13px/1.5 'Plus Jakarta Sans Variable',Arial,sans-serif}
+body:has(.workspace-home) .dialog:not(.wide,.makan-auth) :is(select,input){height:44px;border:1px solid #e8e5df;border-radius:11px;background:#faf9f6;padding-inline:12px;font:500 14px 'Plus Jakarta Sans Variable',Arial,sans-serif;color:#102542;width:100%;min-width:0}
+body:has(.workspace-home) .dialog:not(.wide,.makan-auth) .button{background:white;color:#102542;border:1px solid #e8e5df;border-radius:12px;min-height:44px;font:700 13px 'Plus Jakarta Sans Variable',Arial,sans-serif;flex:auto}
+body:has(.workspace-home) .dialog:not(.wide,.makan-auth) .button.solid{background:#102542;color:white}
+body:has(.workspace-home) .dialog:not(.wide,.makan-auth) .button.danger{background:#a03c32}
+body:has(.workspace-home) .dialog:not(.wide,.makan-auth) .workspace-confirmation-actions{display:flex;gap:10px;flex-wrap:wrap;margin:0}
+body:has(.workspace-home) .dialog:not(.wide,.makan-auth) .user-editor-form>:is(label,.button){margin:0}
+body:has(.workspace-home) .dialog:not(.wide,.makan-auth) .user-editor-form{gap:14px}
+body:has(.workspace-home) .dialog:not(.wide,.makan-auth) .user-editor-form label{min-width:0;grid-template-columns:minmax(0,1fr)}
+body:has(.workspace-home) .dialog:not(.wide,.makan-auth) .user-editor-form select{max-width:100%}
+@media(max-width:520px){body:has(.workspace-home) .dialog:not(.wide,.makan-auth) :is(.user-editor-form,.dialog-head,.workspace-confirmation){padding:16px}}
+
+/* Common admin dialogs, including dialogs rendered outside the dashboard shell. */
+body:has(.workspace-home){--admin-inset:24px;--admin-border:#e8e5df}
+body:has(.workspace-home dialog[open],.workspace-home .ao.expanded){overflow:hidden}
+body:has(.workspace-home) :is(.dialog:not(.makan-auth),dialog.pd-confirm,dialog.ap-modal){
+ border:1px solid var(--admin-border);border-radius:20px;background:white;color:#102542;
+ box-shadow:0 22px 65px #10254226;max-height:90dvh;overscroll-behavior:contain;
+}
+body:has(.workspace-home) :is(.dialog:not(.makan-auth),dialog.pd-confirm,dialog.ap-modal)::backdrop{
+ background:#10254266;backdrop-filter:blur(3px)
+}
+body:has(.workspace-home) .dialog:has(.workspace-confirmation,.user-editor-form),
+.ao .pd dialog.pd-confirm,.ao dialog.ap-modal{width:min(490px,94vw);border-radius:20px}
+.ao .pd dialog.pd-confirm>:is(form,div),.ao dialog.ap-modal form{padding:var(--admin-inset)}
+.ao .pd dialog.pd-confirm>:is(form,div)>h2,.ao dialog.ap-modal h2{
+ margin:calc(-1 * var(--admin-inset)) calc(-1 * var(--admin-inset)) 0;
+}
+.ao .pd dialog.pd-confirm>:is(form,div)>h2,.ao dialog.ap-modal h2,
+body:has(.workspace-home) .dialog:not(.makan-auth) .dialog-head{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+ padding:16px var(--admin-inset);min-height:70px;background:#faf9f6;border-bottom:1px solid var(--admin-border);
+ font-weight:800;font-size:20px;line-height:1.4;color:#102542
+}
+.ao :is(.pd-confirm,.ap-modal) h2>button,body:has(.workspace-home) .dialog .dialog-head>.icon-btn{
+ width:34px;height:34px;min-width:34px;display:grid;place-items:center;padding:0;border-radius:10px;border:1px solid var(--admin-border);background:white;color:#102542
+}
+.ao :is(.pd-confirm,.ap-modal) h2>button:hover,body:has(.workspace-home) .dialog .dialog-head>.icon-btn:hover{background:#f3eee4}
+.ao .pd dialog.pd-confirm .pd-line:last-child,.ao .ap-modal form>div:last-child,
+body:has(.workspace-home) .dialog:not(.wide,.makan-auth) .workspace-confirmation-actions{
+ display:flex;flex-wrap:wrap;gap:10px;border-top:1px solid var(--admin-border);padding-top:18px
+}
+.ao .pd dialog.pd-confirm .pd-line:last-child{margin-top:20px}
+.ao .pd dialog.pd-confirm .pd-line:last-child button,.ao .ap-modal form>div:last-child button{
+ flex:1 1 auto;justify-content:center;font-size:13px;font-weight:700;min-height:44px;
+ padding:0 14px;min-width:0;border-radius:12px
+}
+.ao .ap-modal form>div:last-child button:first-child{border:1px solid var(--admin-border)}
+.ao .ap-modal p[role=alert]{grid-column:1/-1;color:#a03c32}
+.ao dialog.ap-modal :is(select,input),.ao .pd-confirm :is(select,input:not([type=checkbox],[type=file])),
+body:has(.workspace-home) .listing-form :is(input:not([type=file],[type=checkbox],[type=radio]),select,textarea){
+ background:#faf9f6;border:1px solid var(--admin-border);border-radius:11px;min-height:44px;font-size:14px;font-weight:500;color:#102542
+}
+body:has(.workspace-home) .listing-form .assignment-fields legend{font-size:15px;font-weight:700;padding-inline:6px}
+body:has(.workspace-home) .listing-form .assignment-fields :is(select,input){background:white}
+body:has(.workspace-home) .listing-form .small-note{color:#617084;line-height:1.6;font-size:12px}
+.ao .pd dialog.pd-confirm .pd-danger{background:#a03c32;color:white;border-color:#a03c32}
+.ao .pd dialog.pd-confirm .pd-danger:hover{background:#842f27}
+.ao :is(button,input,select,textarea,a):focus-visible,body:has(.workspace-home) .dialog :is(button,input,select,textarea):focus-visible{outline:2px solid #b58942;outline-offset:2px}
+.ao :is(button,select):disabled{cursor:default;opacity:.55}
+.ao .ap-empty{padding:42px 18px;text-align:center;color:var(--muted)}
+.ao .ap-empty button{font-weight:700;color:var(--gold)}
+.ao .ao-pop button{min-height:42px;border-radius:10px}
+.ao .ao-pop bdi{min-width:0;overflow-wrap:anywhere}
+.ao .ao-pop small{flex:none}
+.ao .ao-pop button svg{flex:none}
+.ao .ao-avatar img{object-fit:cover}
+.ao .ap-tabs{scrollbar-width:thin;scrollbar-color:#dad6cc transparent}
+.ao .ap-tabs button{min-height:54px}
+.ao .ap-tabs button:focus-visible{outline-offset:-3px}
+.ao .ap-tools label:first-child:focus-within,.ao .of-search:focus-within{outline:2px solid #b58942;outline-offset:1px}
+.ao .ap-tools label:first-child input:focus-visible,.ao .of-search input:focus-visible{outline:none}
+.ao .ao-search input{width:100%;text-overflow:ellipsis}
+.ao .ao-search>svg{flex:none}
+.ao .ao-search .ao-pop{inset-inline-end:auto}
+@media(max-width:760px){
+ .ao header{gap:10px}
+ .ao .ao-menu .ao-pop,.ao .ao-search .ao-pop{position:absolute;max-width:calc(100vw - 32px)}
+ .ao .ao-search .ao-pop{inset-inline-start:-30px;width:calc(100vw - 32px)}
+ .ao .ao-menu:not(.ao-user) .ao-pop{max-width:calc(100vw - 86px)}
+ .ao .ao-heading :is(.ao-add,.ao-period){font-size:12px;min-height:44px}
+ .ao .ap-foot button{height:36px}
+ .ao .ap-tabs{scrollbar-width:none}
+}
+@media(max-width:520px){
+ body:has(.workspace-home){--admin-inset:17px}
+ .ao .pd dialog.pd-confirm>:is(form,div)>h2,.ao dialog.ap-modal h2,
+ body:has(.workspace-home) .dialog:not(.makan-auth) .dialog-head{font-size:18px;min-height:64px;padding-block:13px}
+ .ao dialog.ap-modal form{gap:14px}
+ .ao .ap-modal form>div:last-child button,.ao .pd dialog.pd-confirm .pd-line:last-child button{padding-inline:10px}
+ .ao .ao-search{gap:6px}
+ .ao .ao-search input{font-size:13px}
+ .ao .ao-pop button{font-size:13px}
+}
+.ao .ap-status-picker{display:none}
+@container(max-width:880px){
+ .ao .ap-publication{display:flex;align-items:center;gap:12px;justify-content:space-between}
+ .ap-publication .ap-tabs{display:none}
+ .ao .ap-status-picker{display:block;min-width:0;width:auto;flex:1;max-width:255px;height:42px;padding:0 12px;border-radius:11px;background:white;border:1px solid var(--line);font-weight:700;font-size:13px}
+ .ap-publication .ap-view{flex-direction:row}
+ .ao .ap-publication .ap-view button{width:34px;height:32px}
+}
+.ao .ao-search input::placeholder{color:var(--muted)}
+.ao .ao-mask:focus-visible{outline:none}
+
+.ao .workspace-view-switch{display:inline-flex;flex-wrap:wrap;background:white;border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:20px}
+.ao .workspace-view-switch button{padding:10px 14px;border-radius:10px;color:var(--muted);font-size:13px}
+.ao .workspace-view-switch button[aria-pressed=true]{background:var(--navy);color:white}
+.ao-grid>section:only-child{grid-column:1/-1}
+
+/* Shared workspace header */
+.ao .ao-main > header {
+  background:linear-gradient(110deg,#faf7f0,#fffdf9 55%,#f8f4eb);
+  border-color:var(--brand-border);
+  isolation:isolate;
+}
+.ao .ao-main > header::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:var(--motif);
+  opacity:.13;
+  mask-image:linear-gradient(90deg,transparent 12%,#000 66%,transparent 100%);
+}
+[dir=rtl] .ao .ao-main > header::before {transform:scaleX(-1)}
+.ao header .ao-search {
+  border-radius:14px;
+  background:white;
+  box-shadow:inset 0 0 0 1px var(--brand-border);
+  padding-inline:14px;
+  max-width:540px;
+  margin-inline-end:auto;
+}
+.ao header .ao-search::before {display:none}
+.ao header .ao-search>svg {color:var(--gold)}
+.ao header .ao-search input {background:transparent}
+.ao header .ao-search:focus-within {box-shadow:inset 0 0 0 1.5px #af8747,0 0 0 3px #c5a15b20}
+.ao header .ao-search input:focus-visible {outline:none}
+.ao header .ao-menu:not(.ao-user)>button {
+  width:42px;
+  justify-content:center;
+  border-radius:50%;
+  background:white;
+  border:1px solid var(--brand-border);
+}
+.ao header .ao-menu:not(.ao-user)>button:is(:hover,[aria-expanded=true]) {background:var(--navy);color:white}
+.ao header .ao-menu i {inset-inline-end:8px;top:9px;box-shadow:0 0 0 1px white}
+.ao header .ao-avatar {
+  background:var(--navy);
+  color:#f1d497;
+  box-shadow:0 0 0 2px white,0 0 0 3px #c5a15b;
+}
+.ao header .ao-avatar img {object-fit:cover}
+.ao header .ao-user::before {background:var(--brand-border)}
+.ao header .ao-pop {border-color:var(--brand-border)}
+.ao header .ao-pop button:hover {background:#faf6ed}
+@media(min-width:761px){
+  .ao header .ao-search .ao-pop {inset-inline-start:0;width:100%}
+}
+@media(max-width:760px){
+  .ao header .ao-search {padding-inline:10px}
+  .ao header .ao-menu:not(.ao-user)>button {width:36px;min-height:36px}
+  .ao header .ao-menu i {top:6px;inset-inline-end:6px}
+  .ao header .ao-search .ao-pop {inset-inline-start:-30px}
+}
+.ao header .ao-person {max-width:180px}

@@ -1,15 +1,109 @@
 'use client';
-import MakanAvatar from '@/components/MakanAvatar';
+import {WorkspaceAction} from './WorkspaceAction';
 import {useState} from 'react';
-import {Search,Users,UserCheck,ShieldCheck,Settings2,X,Phone,Plus,Pencil,Trash2} from 'lucide-react';
-import type {Person,Language,OfficeMember} from '@/lib/model';
-type Props={photoUrls?:Record<string,string>;admin:boolean;onCreate:()=>void;onEdit:(person:Person)=>void;onRemove:(person:Person)=>void;people:Person[];memberships:OfficeMember[];roles:{user_id:string;role:string}[];lang:Language;userId:string|null;busy:boolean;demo:boolean;onRole:(id:string,role:string,enabled:boolean)=>void;onStatus:(person:Person)=>void};
-export default function PeoplePanel({photoUrls,admin,onCreate,onEdit,onRemove,people,memberships,roles,lang,userId,busy,demo,onRole,onStatus}:Props){
- const t=(ar:string,en:string)=>lang==='ar'?ar:en;const [search,setSearch]=useState('');const [filter,setFilter]=useState('all');const [selected,setSelected]=useState<string|null>(null);
- const has=(id:string,role:string)=>roles.some(r=>r.user_id===id&&r.role===role);
- const hasOfficeRole=(id:string,role:string)=>memberships.some(m=>m.user_id===id&&m.office_role===role&&m.membership_status==='active');
- const results=people.filter(p=>(filter==='all'||p.account_status===filter)&&(p.full_name+' '+(p.phone||'')).toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
- return <section className="people-page"><div className="workspace-page-header makan-pattern"><h1>{t('الأشخاص','People')}</h1><button className="button solid" onClick={onCreate}><Plus size={16}/>{t('إضافة مستخدم','New user')}</button></div><div className="people-summary"><span data-tone="blue"><Users size={17}/><strong>{people.length}</strong>{t('حسابات','accounts')}</span><span data-tone="sage"><UserCheck size={17}/><strong>{people.filter(p=>p.account_status==='active').length}</strong>{t('نشطة','active')}</span><span data-tone="gold"><ShieldCheck size={17}/><strong>{people.filter(p=>has(p.id,'agent')).length}</strong>{t('وكلاء','agents')}</span></div>
- <div className="people-toolbar"><label className="people-search"><Search size={17}/><input aria-label={t('البحث عن أشخاص','Search people')} placeholder={t('ابحث بالاسم أو رقم الهاتف…','Search by name or phone…')} value={search} onChange={e=>setSearch(e.target.value)}/></label><select aria-label={t('حالة الحساب','Account status')} value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">{t('كل الحسابات','All accounts')}</option><option value="active">{t('نشطة','Active')}</option><option value="suspended">{t('موقوفة','Suspended')}</option></select><span className="people-results">{results.length} {t('نتائج','results')}</span></div>
- <div className="people-directory"><div className="people-directory-labels"><span>{t('الشخص','Person')}</span><span>{t('الوصول','Access')}</span><span>{t('الحالة','Status')}</span><span/></div>{results.map(p=><div className="people-entry" key={p.id}><div className="people-directory-row"><div className="people-person"><MakanAvatar previewLanguage={lang} className="initial people-avatar" photoUrl={photoUrls?.[p.id]} name={p.full_name} role={has(p.id,'admin')?'admin':hasOfficeRole(p.id,'manager')?'manager':has(p.id,'agent')||hasOfficeRole(p.id,'agent')?'agent':hasOfficeRole(p.id,'staff')?'staff':'customer'}/><div><strong>{p.full_name||t('مستخدم جديد','New user')}{p.id===userId&&<small>{t('أنت','You')}</small>}</strong><p>{p.phone?<><Phone size={11}/><bdi>{p.phone}</bdi></>:t('لم يُضف رقم هاتف','No phone added')}</p></div></div><div className="people-access">{has(p.id,'admin')?<span className="people-role-admin"><ShieldCheck size={13}/>{t('مدير','Admin')}</span>:has(p.id,'agent')?<span className="people-role-agent">{t('وكيل','Agent')}</span>:<span className="people-standard">{t('حساب عادي','Standard')}</span>}</div><span className={'people-status '+(p.account_status==='active'?'active':'suspended')}><i/>{p.account_status==='active'?t('نشط','Active'):t('موقوف','Suspended')}</span><button className="button small people-manage" aria-expanded={selected===p.id} aria-label={t('إدارة حساب ','Manage account for ')+(p.full_name||'')} onClick={()=>setSelected(selected===p.id?null:p.id)}><Settings2 size={14}/>{t('إدارة','Manage')}</button></div>{selected===p.id&&<section className="people-access-editor" aria-label={t('إعدادات الوصول','Access settings')}><div className="people-editor-heading"><h2>{t('الوصول وإعدادات الحساب','Access & account settings')}</h2><button className="icon-btn" aria-label={t('إغلاق الإعدادات','Close settings')} onClick={()=>setSelected(null)}><X size={16}/></button></div><div className="people-user-actions"><button className="button small" disabled={busy||demo} onClick={()=>onEdit(p)}><Pencil size={14}/>{t('تعديل','Edit user')}</button><button className="button small danger" disabled={busy||demo||p.id===userId||(!admin&&has(p.id,'admin'))} onClick={()=>onRemove(p)}><Trash2 size={14}/>{admin?t('حذف المستخدم','Delete user'):t('إزالة من المكتب','Remove from office')}</button></div>{admin&&<><div className="people-permissions"><label><span><strong>{t('صلاحية الوكيل','Agent access')}</strong><small>{t('إضافة العقارات وإدارة الاستفسارات المعيّنة.','Submit properties and manage assigned inquiries.')}</small></span><input type="checkbox" checked={has(p.id,'agent')} disabled={busy||demo} onChange={e=>onRole(p.id,'agent',e.target.checked)}/></label><label><span><strong>{t('صلاحية الإدارة','Administrator access')}</strong><small>{t('إدارة المنصة والمستخدمين والموافقات.','Manage the platform, people and approvals.')}</small></span><input type="checkbox" checked={has(p.id,'admin')} disabled={busy||demo||p.id===userId} onChange={e=>onRole(p.id,'admin',e.target.checked)}/></label></div><div className="people-account-action"><p>{p.id===userId?t('لا يمكنك إيقاف حسابك أو إزالة صلاحية الإدارة منه.','You cannot suspend your own account or remove its administrator access.'):t('إيقاف الحساب يمنع الوصول إلى إجراءات العمل.','Suspension blocks account business actions.')}</p><button className={'button small '+(p.account_status==='active'?'danger':'')} disabled={busy||demo||p.id===userId} onClick={()=>onStatus(p)}>{p.account_status==='active'?t('إيقاف الحساب','Suspend account'):t('تفعيل الحساب','Activate account')}</button></div></>}{demo&&<p className="small-note">{t('وضع معاينة — الصلاحيات الحقيقية لا تتغير.','Preview mode — live permissions are unchanged.')}</p>}</section>}</div>)}{!results.length&&<div className="people-no-results"><Users size={26}/><h3>{people.length?t('لا توجد نتائج','No matching people'):t('لا توجد حسابات بعد','No accounts yet')}</h3><p>{people.length?t('جرّب اسماً آخر أو غيّر التصفية.','Try another name or change the filter.'):t('ستظهر الحسابات بعد التسجيل.','Accounts appear after registration.')}</p></div>}</div></section>;
+import {Archive,ArrowLeft,Building2,ChevronLeft,ChevronRight,Inbox,Landmark,Pencil,Plus,Search,ShieldCheck,UserRound,Users} from 'lucide-react';
+import type {Person,Language,OfficeMember,Office,Listing,Lead} from '@/lib/model';
+
+type Props={
+ initialSearch:string;photoUrls?:Record<string,string>;people:Person[];memberships:OfficeMember[];
+ roles:{user_id:string;role:string}[];offices:Office[];homes:Listing[];leads:Lead[];
+ lang:Language;userId:string|null;busy:boolean;demo:boolean;
+ onCreate:()=>void;onEdit:(person:Person,office?:string)=>void;onRemove:(person:Person)=>void;
+ onRole:(id:string,role:string,enabled:boolean)=>void;onStatus:(person:Person)=>void;
+};
+const size=8;
+export default function PeoplePanel(p:Props){
+ const {people,memberships,roles,offices,userId,busy}=p;
+ const ar=p.lang==='ar',t=(a:string,b:string)=>ar?a:b;
+ const [query,search]=useState(p.initialSearch),[status,filter]=useState('all');
+ const [role,access]=useState('all'),[selected,select]=useState(''),[page,go]=useState(1);
+ const agent=t('وكيل','Agent'),admin=t('مدير المنصة','Admin'),standard=t('عادي','Standard');
+ const active=t('نشط','Active'),suspended=t('موقوف','Suspended'),permissions=t('الصلاحيات','Permissions');
+ const positions:Record<string,string>={manager:t('مدير المكتب','Office manager'),agent:t('وكيل المكتب','Office agent'),staff:t('موظف مكتب','Office staff')};
+ const ids=new Set(people.map(u=>u.id));
+ const admins=new Set(roles.filter(r=>ids.has(r.user_id)&&r.role==='admin').map(r=>r.user_id));
+ const agents=new Set(roles.filter(r=>ids.has(r.user_id)&&r.role==='agent').map(r=>r.user_id));
+ const names=new Map(offices.map(o=>[o.id,o.name]));
+ const links=new Map<string,OfficeMember[]>();
+ for(const m of memberships){
+  const group=links.get(m.user_id)||[];
+  group.push(m);links.set(m.user_id,group)
+ }
+ const name=(u:Person)=>u.full_name||t('مستخدم جديد','New user');
+ const date=(u:Person)=>new Date(u.created_at).toLocaleDateString(ar?'ar':'en-GB',{dateStyle:'medium'});
+ const badge=(s:string)=><span className={'ap-tag '+(s==='active'?'approved':'suspended')}>{s==='active'?active:suspended}</span>;
+ const avatar=(u:Person)=><span className="ao-avatar">{p.photoUrls?.[u.id]?<img src={p.photoUrls[u.id]} alt=""/>:name(u).trim().split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase()}</span>;
+ const labels=(id:string)=>[admins.has(id)&&admin,agents.has(id)&&agent].filter(Boolean).join(' · ')||standard;
+ const person=people.find(u=>u.id===selected);
+ function visit(id:string){select(id);window.scrollTo({top:0,behavior:'instant'})}
+ if(person){
+  const self=person.id===userId,enabled=person.account_status==='active';
+  const officesForUser=links.get(person.id)||[];
+  const toggle=(key:string,checked:boolean,title:string,description:string)=><label className="up-switch">
+   <span><strong>{title}</strong><small>{description}</small></span>
+   <input type="checkbox" role="switch" aria-label={title} checked={checked} disabled={busy||(self&&key==='admin')} onChange={e=>p.onRole(person.id,key,e.target.checked)}/>
+  </label>;
+  return <div className="pd up">
+   <button className="pd-back" onClick={()=>visit('')}><ArrowLeft size={17}/>{t('العودة إلى المستخدمين','Back to users')}</button>
+   <div className="pd-heading"><div className="up-person">{avatar(person)}<div><div className="pd-name"><h1 dir="auto">{name(person)}</h1>{badge(person.account_status)}</div>
+   <p>{self?t('حسابك','Your account'):t('تفاصيل المستخدم','User details')} · {labels(person.id)}</p></div></div>
+   <button className="pd-button" disabled={busy} onClick={()=>p.onEdit(person)}><Pencil size={16}/>{t('تعديل المستخدم','Edit user')}</button></div>
+   <div className="pd-layout"><div>
+    <div className="pd-card"><h2><UserRound size={18}/>{t('معلومات الحساب','Account information')}</h2>
+    <div className="up-facts"><div><small>{t('الهاتف','Phone')}</small><strong><bdi>{person.phone||t('غير مضاف','Not provided')}</bdi></strong></div>
+    <div><small>{t('تاريخ التسجيل','Joined')}</small><strong>{date(person)}</strong></div>
+    <div><small><Building2 size={15}/>{t('العقارات المسندة','Assigned properties')}</small><strong>{p.homes.filter(h=>h.agent_user_id===person.id).length}</strong></div>
+    <div><small><Inbox size={15}/>{t('الاستفسارات المسندة','Assigned inquiries')}</small><strong>{p.leads.filter(l=>l.assigned_agent_user_id===person.id).length}</strong></div></div></div>
+    <div className="pd-card"><h2><Landmark size={18}/>{t('عضويات المكاتب','Office memberships')}</h2>
+    {officesForUser.map(m=><div className="up-membership" key={m.office_id}>
+     <div><strong dir="auto">{names.get(m.office_id)||t('مكتب غير متاح','Office unavailable')}</strong><small>{positions[m.office_role]||m.office_role}</small></div>
+     {badge(m.membership_status)}
+     <button className="pd-button" disabled={busy||!names.has(m.office_id)} aria-label={t('تعديل العضوية ','Edit membership ')+names.get(m.office_id)} onClick={()=>p.onEdit(person,m.office_id)}><Pencil size={15}/></button>
+    </div>)}
+    {!officesForUser.length&&<p className="pd-desc">{t('لا توجد عضويات مكاتب','No office memberships.')}</p>}
+    {offices.some(o=>!officesForUser.some(m=>m.office_id===o.id))&&<button className="pd-button up-link" disabled={busy} onClick={()=>p.onEdit(person,'')}><Plus size={15}/>{t('إضافة عضوية','Add membership')}</button>}</div>
+   </div><div>
+    <div className="pd-card"><h2><ShieldCheck size={19}/>{permissions}</h2>
+    {toggle('agent',agents.has(person.id),t('صلاحية الوكيل','Agent access'),t('إرسال العقارات وإدارة الاستفسارات المسندة.','Submit properties and manage assigned inquiries.'))}
+    {toggle('admin',admins.has(person.id),t('صلاحية الإدارة','Administrator access'),t('إدارة المنصة والمستخدمين والموافقات.','Manage the platform, users and approvals.'))}
+    {p.demo&&<p className="up-preview">{t('معاينة فقط. لن تتغير الصلاحيات الفعلية.','Preview only. Live permissions stay unchanged.')}</p>}</div>
+    <div className="pd-card pd-review"><h2>{t('إدارة الحساب','Account management')}</h2>
+    <p className="pd-desc">{self?t('لا يمكنك إيقاف حسابك أو أرشفته أو إزالة صلاحية الإدارة عنه.','You cannot suspend or archive your own account or remove your administrator access.'):enabled?t('يمنع الإيقاف الوصول إلى مساحة العمل.','Suspension blocks access to the workspace.'):t('يعيد التفعيل الوصول حسب الصلاحيات الحالية.','Reactivation restores access according to existing permissions.')}</p>
+    <button className={'pd-button '+(enabled?'':'pd-primary')} disabled={busy||self} onClick={()=>p.onStatus(person)}>{enabled?t('إيقاف الحساب','Suspend account'):t('تفعيل الحساب','Reactivate account')}</button>
+    <button className="pd-button pd-danger" disabled={busy||self} onClick={()=>p.onRemove(person)}><Archive size={16}/>{t('أرشفة الحساب','Archive account')}</button></div>
+   </div></div>
+  </div>
+ }
+ const q=query.trim().toLowerCase();
+ const rows=people.filter(u=>(status==='all'||u.account_status===status)&&
+  (role==='all'||(role==='admin'?admins.has(u.id):role==='agent'?agents.has(u.id):!admins.has(u.id)&&!agents.has(u.id)))&&
+  [u.full_name,u.phone,...(links.get(u.id)||[]).map(m=>names.get(m.office_id))].join(' ').toLowerCase().includes(q));
+ const pages=Math.ceil(rows.length/size),current=Math.min(page,pages||1),start=(current-1)*size;
+ const hint=t('ابحث بالاسم أو الهاتف أو المكتب','Search by name, phone or office');
+ const tabs=[['all',t('الكل','All')],['active',active],['suspended',suspended]];
+ function jump(n:number){go(n);window.scrollTo({top:0,behavior:'instant'})}
+ return <div className="up">
+ <div className="ao-heading"><div><h1>{t('المستخدمون','Users')}</h1><p>{people.length}{t(' حسابات',people.length===1?' account':' accounts')} · {agents.size}{t(' وكلاء',agents.size===1?' agent':' agents')} · {admins.size}{t(' مدراء',admins.size===1?' admin':' admins')}</p></div>
+ <WorkspaceAction onClick={p.onCreate}>{t('إضافة مستخدم','New user')}</WorkspaceAction></div>
+ <div className="ap">
+ <div className="ap-bar"><div className="ap-tabs">{tabs.map(([key,title])=><button key={key} aria-pressed={status===key} onClick={()=>{filter(key);go(1)}}>{title}<b>{key==='all'?people.length:people.filter(u=>u.account_status===key).length}</b></button>)}</div></div>
+ <div className="ap-tools"><label><Search size={17}/><input type="search" value={query} onChange={e=>{search(e.target.value);go(1)}} placeholder={hint} aria-label={hint}/></label>
+ <select aria-label={permissions} value={role} onChange={e=>{access(e.target.value);go(1)}}><option value="all">{t('كل الصلاحيات','All permissions')}</option><option value="admin">{admin}</option><option value="agent">{agent}</option><option value="standard">{standard}</option></select></div>
+ <div className="up-row up-head"><span>{t('المستخدم','User')}</span><span>{permissions}</span><span>{t('المكتب','Office')}</span><span>{t('تاريخ التسجيل','Joined')}</span><span>{t('الحالة','Status')}</span></div>
+ {rows.slice(start,start+size).map(u=>{
+  const memberships=links.get(u.id)?.filter(m=>m.membership_status==='active')||[];
+  const first=memberships[0];
+  return <button className="up-row" key={u.id} onClick={()=>visit(u.id)}>
+   <span className="up-person">{avatar(u)}<span><strong dir="auto">{name(u)}{u.id===userId&&t(' (أنت)',' (You)')}</strong><small>{u.phone?<bdi>{u.phone}</bdi>:t('لا يوجد هاتف','No phone added')}</small></span></span>
+   <span className="up-access">{admins.has(u.id)&&<ShieldCheck size={16}/>}{labels(u.id)}</span>
+   <span className="up-office"><strong>{first?names.get(first.office_id)||'—':t('مستقل','Independent')}</strong>{first&&<small>{positions[first.office_role]}{memberships.length>1?' +'+(memberships.length-1):''}</small>}</span>
+   <time>{date(u)}</time>{badge(u.account_status)}<ChevronRight size={16}/>
+  </button>
+ })}
+ {!rows.length?<div className="ap-empty"><Users/>{t('لا توجد نتائج','No matching users')}<button onClick={()=>{filter('all');access('all');search('');go(1)}}>{t('مسح الفلاتر','Clear filters')}</button></div>:
+ <div className="ap-foot"><small>{t('عرض ','Showing ')}{start+1}–{Math.min(start+size,rows.length)}{t(' من ',' of ')}{rows.length}</small>
+ <button disabled={current===1} aria-label={t('السابق','Previous')} onClick={()=>jump(current-1)}><ChevronLeft size={16}/></button>
+ {Array.from({length:Math.min(5,pages)},(_,i)=>Math.max(1,Math.min(current-2,pages-4))+i).map(n=><button key={n} aria-current={current===n?'page':undefined} onClick={()=>jump(n)}>{n}</button>)}
+ <button disabled={current===pages} aria-label={t('التالي','Next')} onClick={()=>jump(current+1)}><ChevronRight size={16}/></button></div>}
+ </div></div>
 }

@@ -3,10 +3,10 @@ import MakanAvatar from '@/components/MakanAvatar';
 import {useState,useEffect,useRef,type FormEvent} from 'react';
 import {Building2,Users,Plus,CheckCircle2,X,ArrowUpRight,Pencil,Trash2} from 'lucide-react';
 import type {Office,OfficeMember,Person,Listing,Language} from '@/lib/model';
-type Props={photoUrls?:Record<string,string>;userId:string|null;onAddMember:(officeId:string|null)=>void;onEditMember:(person:Person,officeId:string)=>void;onRemoveMember:(person:Person,officeId:string)=>void;offices:Office[];members:OfficeMember[];people:Person[];listings:Listing[];lang:Language;admin:boolean;busy:boolean;demo:boolean;onCreate:(e:FormEvent<HTMLFormElement>)=>void;onMember:(e:FormEvent<HTMLFormElement>)=>void;onVerify:(office:Office)=>void};
-export default function OfficesPanel({photoUrls,userId,onAddMember,onEditMember,onRemoveMember,offices,members,people,listings,lang,admin,busy,demo,onCreate,onMember,onVerify}:Props){
+type Props={initialOffice?:string;photoUrls?:Record<string,string>;userId:string|null;onAddMember:(officeId:string|null)=>void;onEditMember:(person:Person,officeId:string)=>void;onRemoveMember:(person:Person,officeId:string)=>void;offices:Office[];members:OfficeMember[];people:Person[];listings:Listing[];lang:Language;admin:boolean;busy:boolean;demo:boolean;onCreate:(e:FormEvent<HTMLFormElement>)=>void;onMember:(e:FormEvent<HTMLFormElement>)=>void;onVerify:(office:Office)=>void};
+export default function OfficesPanel({initialOffice,photoUrls,userId,onAddMember,onEditMember,onRemoveMember,offices,members,people,listings,lang,admin,busy,demo,onCreate,onMember,onVerify}:Props){
  const t=(ar:string,en:string)=>lang==='ar'?ar:en;
- const [selected,setSelected]=useState('all');const [editor,setEditor]=useState<'office'|'member'|null>(null);
+ const [selected,setSelected]=useState(initialOffice||'all');const [editor,setEditor]=useState<'office'|'member'|null>(null);
  const editorRef=useRef<HTMLElement>(null);
  useEffect(()=>{if(editor){editorRef.current?.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});editorRef.current?.querySelector<HTMLElement>('input,select')?.focus({preventScroll:true})}},[editor]);
  const selectedOffice=offices.find(o=>o.id===selected);const officeIds=new Set(offices.map(o=>o.id));

@@ -1,0 +1,68 @@
+.ao .of .ap{container-type:inline-size}
+.of-stats,.of-stats>div,.of-person,.of-icons,.of-actions{display:flex;align-items:center;gap:12px}
+.of-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.of-stats>div{padding:22px;border:1px solid var(--line);background:white;border-radius:18px;color:var(--muted);font-size:13px}
+.ao .of-stats svg[width]{height:46px;width:46px;padding:12px;border-radius:14px;background:var(--sand);color:var(--gold)}
+.ao .of-stats strong{font-size:22px;color:var(--navy);margin-top:6px}
+.ao .of-row{display:grid;align-items:center;width:100%;grid-template-columns:minmax(0,2fr) 1fr 1fr 1fr 1fr 18px;gap:14px;padding:16px 22px;min-height:80px;border-top:1px solid var(--line)}
+.ao .of-team .of-row{grid-template-columns:minmax(0,1.5fr) minmax(0,1.15fr) 1fr .75fr 1fr 80px}
+.ao .of-row.of-head{background:var(--paper);color:var(--muted);font-size:12px;min-height:44px;padding-block:10px}
+.of-person,.of-person>span:last-child,.of-row>*{min-width:0}
+.of-person img{object-fit:cover}
+.of-row>.ap-tag{justify-self:start}
+.ao .of-row>span>small{display:none}
+.ao button.of-row:hover{background:var(--paper);color:var(--navy)}
+.of-row:dir(rtl)>svg{transform:rotate(180deg)}
+.ao .of-row .of-office{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.ao .of-office:hover{text-decoration:underline}
+.ao .of .of-search{flex-direction:row;border:1px solid var(--line);border-radius:11px;padding:0 12px;height:40px;min-width:0;color:var(--muted)}
+.ao .of .of-search input{padding:0;min-width:0;min-height:0;height:34px;border:none;width:185px;box-shadow:none;background:transparent;font-size:13px}
+.of-team{margin-top:22px}
+.of-actions{flex-wrap:wrap;padding:18px 22px;gap:10px}
+.ao .of-actions h2{margin-inline-end:auto}
+.ao .of-actions small{background:var(--sand);color:var(--gold);padding:4px 9px;border-radius:12px;margin:0;font-weight:700}
+.of-icons{gap:6px}
+.ao .of-icons button{justify-content:center;width:34px;height:34px;border:1px solid var(--line);border-radius:10px}
+.ao .of-icons button:last-child{color:#a03c32}
+.ao .of-icons button:hover{background:var(--paper)}
+.ao .of .ap-tools select{min-width:160px}
+@container(max-width:850px){
+.ao .of .ap-bar{display:flex;flex-wrap:wrap;gap:0;padding-bottom:16px}
+.ao .of .of-search{width:100%}
+.ao .of .of-search input{flex:1}
+.ao .of-row.of-head{display:none}
+.ao .of-row,.ao .of-team .of-row{grid-template-columns:1fr 1fr auto;gap:12px;padding:16px}
+.of-person{grid-column:1/3}
+.of-row>.ap-tag{justify-self:end}
+.ao .of-row>span>small{display:block;font-size:11px}
+.of-row>svg{display:none}
+.of-team .of-row>.ap-tag{grid-column:3;grid-row:1}
+.of-team .of-row .of-office{grid-column:1/3;grid-row:2}
+.of-team .of-icons{justify-self:end}
+.of-actions h2{width:100%}
+.of-actions{padding:16px}
+.ao .of-actions .pd-button{flex:auto;padding:0 10px}
+.of-stats{gap:8px}
+.of-stats>div{display:grid;padding:14px}
+}
+@container(max-width:500px){
+.of-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.of-stats>div:last-child{grid-column:1/-1;display:flex}
+.of-row{font-size:12px}
+.ao .of-actions .pd-button{font-size:12px;gap:5px}
+.ao .of-team .ap-tools select{max-width:none;flex:auto}
+.ao .of .ap-tabs button{font-size:12px;gap:4px}
+.ao .of .ap-tabs b{padding-inline:5px}
+}
+.of-identity,.of-picker>div,.of-picker>div>span{display:flex;align-items:center;gap:14px}
+.ao .of-logo{border-radius:12px}
+.ao .of-identity .of-logo{width:66px;height:66px;border-radius:16px}
+.of-logo img,.of-picker img{width:100%;height:100%;object-fit:cover}
+.of-picker{display:grid;gap:8px;font-size:13px;font-weight:700}
+.of-picker input[hidden]{display:none}
+.of-picker>div{border:1px dashed #d5c9b6;border-radius:14px;padding:14px;background:#faf9f6}
+.of-picker>div>span{width:68px;height:68px;flex:none;justify-content:center;background:#f3eee4;color:#926725;border-radius:12px;overflow:hidden}
+.of-picker button{border:1px solid #dedcd6;color:#102542;border-radius:9px;font:inherit;background:white;padding:7px 11px}
+.of-picker button+button{border:none;color:#a03c32;background:none}
+.of-picker small{display:block;color:#617084;font-size:12px;font-weight:500;margin-top:6px}
+@media(max-width:480px){.of-picker>div{padding:10px;gap:9px}.of-picker>div>span{width:50px;height:50px}.of-picker button{padding:6px}.of-picker small{font-size:11px}}
