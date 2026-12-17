@@ -44,6 +44,7 @@ type WorkspaceConfirmation={title:string;description:string;label:string;danger?
 const cloneDemo=()=>structuredClone(demoListings);
 const demoPeople:Person[]=[{id:'demo-agent',full_name:'سارة أحمد',phone:'',account_status:'active',created_at:'2026-10-25T08:00:00Z'},{id:'demo-agent-2',full_name:'عمر خالد',phone:'',account_status:'active',created_at:'2026-10-25T08:00:00Z'}];
 const leadStatuses=['new','accepted','rejected','contacted','interested','scheduled_visit','closed','lost'];
+function MobileBrandCover(){return <div className="member-cover" aria-hidden="true"/>}
 function MakanLogo(){return <img className="makan-logo" src="/makan-logo.svg" alt="MAKAN Property Solutions" width="137" height="54"/>}
 function Modal({title,children,onClose,wide=false,authDialog=false,closeLabel='Close'}:{title:string;children:React.ReactNode;onClose:()=>void;wide?:boolean;authDialog?:boolean;closeLabel?:string}){
  const ref=useRef<HTMLDialogElement>(null);
@@ -56,7 +57,7 @@ function Modal({title,children,onClose,wide=false,authDialog=false,closeLabel='C
  },[]);
  return <dialog ref={ref} aria-labelledby={titleId} className={'dialog'+(wide?' wide':'')+(authDialog?' makan-auth':'')} onCancel={onClose} onClick={e=>{if(e.target===e.currentTarget)onClose()}}>
   <div className={'dialog-head'+(authDialog?' makan-pattern':'')}>
-   <div>{authDialog&&<MakanLogo/>}{mobileCustomer&&authDialog&&<img className="login-photo" src="/images/courtyard.jpg" alt=""/>}<h2 id={titleId}>{title}</h2></div>
+   <div>{authDialog&&<MakanLogo/>}<h2 id={titleId}>{title}</h2></div>
    <button className="icon-btn" aria-label={closeLabel} onClick={onClose}><X size={20}/></button>
   </div>
   {children}
@@ -1055,7 +1056,6 @@ export default function Makan(){
 
  {panel==='settings'&&mobileCustomer&&guest&&<section className="customer-app-guest">
   <h1>{t('حسابي','My account')}</h1>
-  <img className="account-photo" src="/images/interior.jpg" alt=""/>
   <div className="account-welcome">
   <h2>{t('مرحباً بك في مكان','Welcome to MAKAN')}</h2>
   <p>{t('سجّل الدخول لحفظ العقارات ومتابعة استفساراتك.','Sign in to save homes and keep track of your inquiries.')}</p>
@@ -1072,7 +1072,7 @@ export default function Makan(){
  {panel==='settings'&&mobileCustomer&&!guest&&<section className="member-account">
   <h1>{t('حسابي','My account')}</h1>
   <div className="member-card">
-   <img className="member-cover" src="/images/interior.jpg" alt=""/>
+   <MobileBrandCover/>
    <MakanAvatar className="member-avatar" previewLanguage={lang} photoUrl={profilePhoto}
     name={demo?t('نور علي','Noor Ali'):profile?.full_name||user?.email}/>
    <h2 dir="auto">{demo?t('نور علي','Noor Ali'):profile?.full_name||t('حساب مكان','MAKAN account')}</h2>
@@ -1104,7 +1104,7 @@ export default function Makan(){
   closeLabel={t('العودة إلى حسابي','Back to my account')} onClose={()=>openCustomerPage('settings')}>
   <article className="legal-reader">
    <header>
-    <img className="member-cover" src={view==='privacy'?'/images/interior.jpg':'/images/courtyard.jpg'} alt=""/>
+    <MobileBrandCover/>
     <span className="recovery-symbol">{view==='privacy'?<ShieldCheck/>:<FileText/>}</span>
     <h3>{legalTitle}</h3>
     <p>{policyDraft}</p>
@@ -1148,7 +1148,7 @@ export default function Makan(){
   closeLabel={t('إغلاق','Close')} onClose={()=>{pendingCustomerPanel.current=null;setAuth(null)}}>
   <form className="recovery-editor" key={auth} onSubmit={handleAuth}>
    <section className="recovery-card">
-    <img className="member-cover" src="/images/courtyard.jpg" alt=""/>
+    <MobileBrandCover/>
     <span className="recovery-symbol">{authNote?<Mail/>:<KeyRound/>}</span>
     <h3>{auth==='newpassword'?t('اختر كلمة مرور جديدة','Choose a new password'):authNote?t('تحقّق من بريدك','Check your inbox'):t('استعادة الحساب عبر البريد','Reset by email')}</h3>
     <p role="status">{auth==='newpassword'?(recoveryReady?t('استخدم 8 أحرف على الأقل، ثم أكّد كلمة المرور.','Use at least 8 characters, then confirm your new password.'):t('جاري التحقق من رابط الاستعادة…','Verifying your reset link…')):
@@ -1207,7 +1207,7 @@ export default function Makan(){
   closeLabel={t('إغلاق','Close')} onClose={()=>setPersonalEdit(null)}>
   <form className="personal-editor" onSubmit={requestProfileSave}>
    <section className="personal-photo">
-    <img className="member-cover" src="/images/interior.jpg" alt=""/>
+    <MobileBrandCover/>
     <MakanAvatar className="member-avatar" previewLanguage={lang} photoUrl={profilePhoto}
      name={personalEdit.name||user?.email}/>
     {!demo&&<>

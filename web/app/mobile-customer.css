@@ -148,9 +148,11 @@ body.customer-app {
 .customer-app .makan-property .property-title {font-size:16px;font-weight:650}
 .customer-app .makan-property .property-facts {display:flex;justify-content:space-between;margin-top:6px;color:var(--muted)}
 .customer-app .makan-property .property-facts span {display:flex;align-items:center;gap:6px;background:none;padding:0;font-size:13px}
-.account-photo,.sample-invite img {width:100%;height:165px;object-fit:cover;border-radius:20px;display:block;margin-top:22px}
+.sample-invite img {width:100%;height:165px;object-fit:cover;border-radius:20px;display:block;margin-top:22px}
 .account-welcome,.sample-invite {text-align:center;background:white;border-radius:20px;padding:22px}
-.account-welcome {position:relative;margin-top:-24px;padding-bottom:12px}
+.account-welcome {position:relative;margin-top:20px;padding:34px 20px 12px;isolation:isolate;overflow:hidden;border:1px solid #1025420d}
+.account-welcome::before,.member-cover::before {content:"";position:absolute;inset:0;pointer-events:none;background:url('/makan-motif.svg') center top/46px 51px;opacity:.085;mask-image:linear-gradient(black,transparent)}
+.account-welcome::before {height:80px;z-index:-1}
 .sample-invite {padding:0 0 24px;overflow:hidden}
 .sample-invite img {margin:0;height:215px}
 .sample-invite p {margin:18px}
@@ -243,8 +245,7 @@ body.customer-app {
 .customer-app .makan-auth .dialog-head::before,.customer-app .makan-auth .dialog-head::after {display:none}
 .customer-app .makan-auth .dialog-head .icon-btn {position:absolute;inset-block-start:12px;inset-inline-end:0;border-radius:50%;border:none;background:white;width:44px;height:44px}
 .customer-app .makan-auth .makan-logo {width:111px;height:42px;margin:0 0 18px}
-.login-photo {display:block;width:100%;height:clamp(100px,18dvh,190px);object-fit:cover;object-position:center 55%;border-radius:21px}
-.customer-app .makan-auth .dialog-head h2 {position:relative;margin:-22px 0 0;background:white;padding:23px 20px 6px;border-radius:21px 21px 0 0;font-weight:800;font-size:27px;line-height:1.3}
+.customer-app .makan-auth .dialog-head h2 {position:relative;margin:0;background:white;padding:23px 20px 6px;border-radius:21px 21px 0 0;font-weight:800;font-size:27px;line-height:1.3}
 .customer-app .makan-auth .auth-form {padding:0 20px 18px;background:white;border-radius:0 0 21px 21px}
 .customer-app .makan-auth .auth-form>p {font-size:14px;line-height:1.5;margin:0 0 16px}
 .customer-app .makan-auth .auth-form>label {font-weight:700;gap:7px;margin:14px 0}
@@ -256,12 +257,11 @@ body.customer-app {
 .customer-app .makan-auth .auth-form>.button {min-height:51px;border-radius:14px;font-size:15px;background:var(--app-ink);box-shadow:none;margin-top:8px}
 .customer-app .makan-auth .auth-form>.text-btn {min-height:42px;margin:4px auto;font-size:12px;color:var(--muted)}
 .customer-app .makan-auth .auth-switch {margin:4px 0 0;padding-top:14px;font-size:13px}
-@media(max-height:680px){.customer-app .login-photo {display:none}.customer-app .makan-auth .dialog-head h2 {margin:0}}
 
 /* Signed-in customer account */
 .customer-app .member-account h1 {margin:0 0 19px;font-size:29px;line-height:1.3;font-weight:800}
 .member-card {background:white;border-radius:22px;text-align:center;box-shadow:0 4px 18px #10254206}
-.member-cover {width:100%;height:clamp(94px,13dvh,150px);display:block;object-fit:cover;object-position:50% 52%;border-radius:22px 22px 0 0}
+.member-cover {position:relative;height:74px;background:linear-gradient(#f5efe4,white);border-radius:22px 22px 0 0;overflow:hidden}
 .customer-app :is(.member-card,.personal-photo) .member-avatar {position:relative;display:inline-grid;place-items:center;width:80px;height:80px;margin-top:-42px;border:5px solid white;border-radius:50%;background:#f3eadb;color:var(--app-ink);font-size:24px;font-weight:800;overflow:hidden;padding:0;vertical-align:middle}
 .member-avatar img {width:100%;height:100%;object-fit:cover}
 .customer-app .member-card h2 {margin:8px 16px 4px;font-size:22px;line-height:1.25;font-weight:800;overflow-wrap:anywhere}
@@ -400,7 +400,6 @@ body.customer-app {
 .personal-editor {display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding-inline:var(--app-gutter)}
 .personal-editor section {background:white;box-shadow:0 3px 16px #10254206;border-radius:21px}
 .personal-photo {text-align:center;padding-bottom:16px}
-.personal-photo .member-cover {height:clamp(76px,11dvh,120px)}
 .customer-app .personal-photo button:not(.member-avatar,.icon-btn) {display:flex;align-items:center;justify-content:center;gap:8px;margin:10px auto;border:none;background:var(--soft);color:var(--app-ink);min-height:44px;font-weight:700;font-size:14px;padding:0 18px;border-radius:24px}
 .customer-app .personal-photo p,.personal-fields small {font-size:12px;line-height:1.55;color:var(--muted);margin:0;font-weight:500}
 .personal-fields {padding:19px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
@@ -421,7 +420,6 @@ body.customer-app {
 .recovery-editor {display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:0 var(--app-gutter) calc(20px + env(safe-area-inset-bottom))}
 .recovery-editor section {background:white;border-radius:21px;box-shadow:0 3px 16px #10254206}
 .recovery-card {text-align:center;padding-bottom:21px}
-.recovery-card .member-cover {height:clamp(96px,16dvh,166px);object-position:center 55%}
 .recovery-symbol {display:inline-grid;place-items:center;width:66px;height:66px;position:relative;margin-top:-33px;border-radius:50%;border:5px solid white;color:#936b30;background:var(--soft)}
 .recovery-symbol svg {width:26px;height:26px}
 .customer-app .recovery-card h3 {margin:9px 16px;font-size:21px;font-weight:800;line-height:1.35}
@@ -438,7 +436,6 @@ body.customer-app {
 .legal-reader {display:grid;gap:14px;padding:0 var(--app-gutter) calc(24px + env(safe-area-inset-bottom))}
 .legal-reader :is(header,section) {background:white;border-radius:21px;box-shadow:0 3px 16px #10254206}
 .legal-reader header {text-align:center;padding-bottom:18px}
-.legal-reader .member-cover {height:clamp(80px,12dvh,130px)}
 .customer-app .legal-reader h3 {margin:0;font-size:17px;font-weight:800;line-height:1.35}
 .customer-app .legal-reader header h3 {margin:7px 0 8px;font-size:21px}
 .customer-app .legal-reader p {margin:0;font-size:15px;color:var(--muted);line-height:1.65}
