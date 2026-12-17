@@ -61,12 +61,25 @@ body:has(> .cw-head)>main{flex:1 0 auto}
 .cw-spec svg{color:var(--soft);width:18px;height:18px}
 .cw-banner{margin-top:54px;padding:32px 34px;background:linear-gradient(100deg,#f3eee4 46%,#f3eee4cc),url('/makan-motif.svg') center/54px 59px;border-radius:20px}
 .cw-banner p{font-size:15px;margin-top:6px}
-.cw-foot{background:#102542;color:white;position:relative;isolation:isolate}
-.cw-foot:before,.cw-identity:before{content:"";pointer-events:none;position:absolute;inset:0;background:url('/makan-motif.svg') center/54px 59px;opacity:.24;mask-image:linear-gradient(90deg,transparent 60%,black);z-index:-1}
-.cw-foot>div{min-height:160px;flex-wrap:wrap;gap:clamp(14px,3vw,44px);padding-block:28px}
-.cw-foot button:first-child{margin-inline-end:auto}
-.cw-foot img{width:142px;filter:brightness(0) invert(1)}
-.cw-foot button:hover{color:#e7c787}
+.cw-foot{position:relative;isolation:isolate;background:#102542;color:#fffefa}
+.cw-foot::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url('/makan-motif.svg') center/56px 62px;filter:brightness(0) invert(1);opacity:.065;mask-image:linear-gradient(90deg,transparent 12%,#000 95%)}
+.cw-foot:dir(rtl)::before{transform:scaleX(-1)}
+.cw-foot .cw-logo{filter:brightness(0) invert(1)}
+.cw-foot button:hover{color:#eac581}
+.cw-foot>div{justify-content:space-between}
+.cw-foot-links{display:flex;align-items:center;gap:clamp(20px,3vw,42px)}
+.cw-foot-links button{min-height:44px}
+.cw-foot-main{padding-block:26px}
+.cw-foot-meta{border-top:1px solid #ffffff26;padding-block:10px;color:#d0d9e5;font-size:13px}
+.cw-foot-meta small{font:inherit;font-weight:500}
+.cw-foot-meta .cw-foot-links{gap:24px}
+@media(max-width:700px){
+ .cw-foot-main{flex-direction:column;padding:24px 0 12px}
+ .cw-foot-main .cw-logo{width:112px}
+ .cw-foot-main .cw-foot-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;width:100%;max-width:380px;font-size:14px}
+ .cw-foot-meta{flex-direction:column-reverse;gap:4px;padding:8px 0 26px}
+}
+.cw-identity:before{content:"";pointer-events:none;position:absolute;inset:0;background:url('/makan-motif.svg') center/54px 59px;opacity:.24;mask-image:linear-gradient(90deg,transparent 60%,black);z-index:-1}
 .cw-tools,.cw-extra{margin-top:32px;flex-wrap:wrap}
 .cw-tools :is(button,select,input),.cw-extra :is(input,select,button),.cw-dialog :is(input,select){min-height:44px;background:white;border:1px solid var(--edge);border-radius:12px;padding:0 16px;font-size:14px}
 .cw-tools :is(select,input){margin-inline-start:auto}
@@ -112,7 +125,6 @@ body:has(> .cw-head)>main{flex:1 0 auto}
 .cw-logo{width:110px}
 .cw nav button{font-size:14px}
 .cw-account-grid{grid-template-columns:1fr}
-.cw-foot>div{justify-content:center}
 .cw-body{padding:16px}
 }
 @media(max-width:800px){
@@ -127,7 +139,6 @@ body:has(> .cw-head)>main{flex:1 0 auto}
 .cw-grid{grid-template-columns:1fr}
 .cw-banner,.cw-line{flex-wrap:wrap}
 .cw-banner{padding:24px;gap:18px}
-.cw-foot button:first-child{width:100%;margin-bottom:15px}
 .cw .cw-inquiry{gap:14px;display:grid;grid-template-columns:80px 1fr;padding:14px}
 .cw-inquiry img{width:80px;height:86px}
 .cw-inquiry>span:nth-child(3){grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
@@ -368,7 +379,6 @@ body:has(>.cw-head) .workspace-confirmation-actions .button.solid.danger:hover{b
 
 /* Customer landing page */
 .cw-head .cw-bar,.cw-home .cw-wrap,.cw-foot .cw-wrap{width:min(88.33%,1440px)}
-.cw-foot::before{display:none}
 .cw-head .cw-user[aria-current=page]{border-color:#c5a15b}
 .cw-head .cw-user.cw-primary{min-width:104px;min-height:42px;border-radius:12px;font-size:15px}
 .cw-head .cw-user:not(.cw-primary):hover{background:var(--warm)}
@@ -411,7 +421,6 @@ body:has(>.cw-head) .workspace-confirmation-actions .button.solid.danger:hover{b
 .cw-home .cw-body h3{grid-column:1;grid-row:1;margin:0;font-size:clamp(19px,1.74vw,27px);overflow-wrap:anywhere}
 .cw-home .cw-body :is(p,.cw-spec){grid-column:1/-1;font-size:16px;color:var(--soft);margin:0;border:0;padding:0}
 .cw-home .cw-spec{gap:32px;margin-top:8px;flex-wrap:wrap}
-.cw-foot .cw-copyright{min-height:66px;padding-block:20px;border-top:1px solid #ffffff30;font-size:14px;color:#d7dce3}
 @media(max-width:1100px){
  .cw-head .cw-logo{width:116px}
  .cw-head .cw-user.cw-primary{min-width:86px}

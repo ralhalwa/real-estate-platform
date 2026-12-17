@@ -33,9 +33,21 @@ export function SiteHeader(p:Site){
 }
 export function SiteFooter(p:Site){
  const t=translate(p.lang),tabs=links(p.lang);
- return <footer className="cw cw-foot"><div className="cw-wrap"><button onClick={()=>p.visit('home')}><img src="/makan-logo.svg" alt="MAKAN"/></button>
- {(['explore','favorites','leads','settings'] as const).map(k=><button key={k} onClick={()=>p.visit(k)}>{tabs[k]}</button>)}
- <button onClick={()=>p.legal('privacy')}>{t('الخصوصية','Privacy')}</button><button onClick={()=>p.legal('terms')}>{t('الشروط','Terms')}</button></div><div className="cw-wrap cw-copyright" dir="ltr">© {new Date().getFullYear()} MAKAN Property Solutions</div></footer>
+ return <footer className="cw cw-foot">
+  <div className="cw-wrap cw-foot-main">
+   <button onClick={()=>p.visit('home')}><img className="cw-logo" src="/makan-logo.svg" alt="MAKAN"/></button>
+   <div className="cw-foot-links" role="navigation" aria-label={t('روابط التذييل','Footer')}>
+    {(['explore','favorites','leads','settings'] as const).map(k=><button key={k} onClick={()=>p.visit(k)}>{tabs[k]}</button>)}
+   </div>
+  </div>
+  <div className="cw-wrap cw-foot-meta">
+   <small dir="ltr">© {new Date().getFullYear()} MAKAN Property Solutions</small>
+   <div className="cw-foot-links">
+    <button onClick={()=>p.legal('privacy')}>{t('سياسة الخصوصية','Privacy policy')}</button>
+    <button onClick={()=>p.legal('terms')}>{t('شروط الاستخدام','Terms of use')}</button>
+   </div>
+  </div>
+ </footer>
 }
 function LandingHero({lang}:{lang:Language}){
  const t=translate(lang),[index,select]=useState(0);
