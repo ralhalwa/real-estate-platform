@@ -1,6 +1,6 @@
 'use client';
 import {useState,useRef,type ReactNode} from 'react';
-import {ArrowRight,Bath,BedDouble,ChevronDown,ChevronRight,Globe,Heart,House,KeyRound,MapPin,Maximize,Menu,Search,SlidersHorizontal,Wallet,X} from 'lucide-react';
+import {ArrowRight,Bath,BedDouble,ChevronDown,ChevronRight,Globe,ArrowLeft,ArrowUpRight,House,KeyRound,MapPin,Maximize,Menu,Search,SlidersHorizontal,Wallet,X} from 'lucide-react';
 import {cities,type Listing,type Lead,type Language} from '@/lib/model';
 import {englishName} from '@/lib/governorates';
 import {inquiryStatus} from './CustomerInquiry';
@@ -22,11 +22,11 @@ export function SiteHeader(p:Site){
  return <header className="cw cw-head" onKeyDown={e=>{if(e.key==='Escape')setMenu(false)}}>
   <div className="cw-bar">
    <button onClick={()=>visit('home')}><img className="cw-logo" src="/makan-logo.svg" alt="MAKAN"/></button>
-   <nav data-open={menu} aria-label={t('التنقل الرئيسي','Main navigation')}>{(['home','explore','favorites','leads'] as const).map(k=><button key={k} aria-current={p.active===k?'page':undefined} onClick={()=>visit(k)}>{tabs[k]}</button>)}</nav>
+   <nav id="customer-navigation" data-open={menu} aria-label={t('التنقل الرئيسي','Main navigation')}>{(['home','explore','favorites','leads'] as const).map(k=><button key={k} aria-current={p.active===k?'page':undefined} onClick={()=>visit(k)}>{tabs[k]}</button>)}</nav>
    <div><button onClick={p.language}><Globe size={19}/>{t('EN','عربي')}</button>
     <button className={'cw-user'+(!p.name?' cw-primary':'')} aria-label={p.name?tabs.settings:t('تسجيل الدخول','Sign in')} aria-current={p.active==='settings'?'page':undefined} onClick={()=>visit('settings')}>
     {p.name?<><span>{p.photo?<img src={p.photo} alt=""/>:p.name.split(' ').slice(0,2).map(v=>v[0]).join('')}</span><bdi>{p.name}</bdi></>:t('تسجيل الدخول','Sign in')}</button>
-    <button aria-label={t('القائمة','Menu')} className="cw-menu" aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button>
+    <button aria-label={t('القائمة','Menu')} className="cw-menu" aria-controls="customer-navigation" aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button>
    </div>
   </div>
  </header>
@@ -35,21 +35,51 @@ export function SiteFooter(p:Site){
  const t=translate(p.lang),tabs=links(p.lang);
  return <footer className="cw cw-foot"><div className="cw-wrap"><button onClick={()=>p.visit('home')}><img src="/makan-logo.svg" alt="MAKAN"/></button>
  {(['explore','favorites','leads','settings'] as const).map(k=><button key={k} onClick={()=>p.visit(k)}>{tabs[k]}</button>)}
- <button onClick={()=>p.legal('privacy')}>{t('الخصوصية','Privacy')}</button><button onClick={()=>p.legal('terms')}>{t('الشروط','Terms')}</button></div></footer>
+ <button onClick={()=>p.legal('privacy')}>{t('الخصوصية','Privacy')}</button><button onClick={()=>p.legal('terms')}>{t('الشروط','Terms')}</button></div><div className="cw-wrap cw-copyright" dir="ltr">© {new Date().getFullYear()} MAKAN Property Solutions</div></footer>
 }
+function LandingHero({lang}:{lang:Language}){
+ const t=translate(lang),[index,select]=useState(0);
+ const scenes=[
+  ['/images/damascus.webp',t('دمشق القديمة','Old Damascus')],
+  ['/images/interior.jpg',t('تصميم داخلي','Living spaces')],
+  ['/images/courtyard.jpg',t('بيت دمشقي','Damascene courtyard')]
+ ];
+ const [photo,caption]=scenes[index];
+ return <section className="landing-hero" data-alternate={index!==0}>
+  <img src={photo} alt="" fetchPriority="high"/>
+  <div className="cw-wrap">
+   <div className="landing-kicker">{t('مكان  /  سوريا','MAKAN  /  SYRIA')}</div>
+   <h1>{t('اعثر على مكانك','Find your place')} <em>{t('في سوريا.','in Syria.')}</em></h1>
+   <p>{t('استكشف منازل للبيع والإيجار، من باحات دمشق إلى ساحل البحر المتوسط.','Explore homes for sale and rent, from the courtyards of Damascus to the Mediterranean coast.')}</p>
+   <div className="landing-scenes">
+    <span aria-live="polite">{index===0&&<MapPin size={19}/>}{caption}</span>
+    {([-1,1] as const).map(step=><button key={step} aria-label={step<0?t('الصورة السابقة','Previous photo'):t('الصورة التالية','Next photo')} onClick={()=>select(i=>(i+step+scenes.length)%scenes.length)}>
+     {step<0?<ArrowLeft/>:<ArrowRight/>}
+    </button>)}
+   </div>
+  </div>
+ </section>
+}
+
 type Browse={lang:Language;filters:Filters;apply:(f:Filters)=>void;typeLabel:(s:string)=>string;locations:string[]};
 function PropertySearch({lang,filters,apply:submit,typeLabel,locations,home,showResults}:Browse&{home:boolean;showResults:()=>void}){
- const [draft,setDraft]=useState(defaults);
+ const [draft,setDraft]=useState({...defaults,purpose:'sale'});
  const f=home?draft:filters,apply=home?setDraft:submit;
  const t=translate(lang),dialog=useRef<HTMLDialogElement>(null);
  const cityList=Array.from(new Set([...cities,...locations]));
  return <div className="cw-search">
+ {home&&<div className="landing-purpose">{(['sale','rent'] as const).map(v=>
+  <button key={v} aria-pressed={f.purpose===v} onClick={()=>apply({...f,purpose:v})}>{v==='sale'?t('شراء','Buy'):t('إيجار','Rent')}</button>
+ )}</div>}
  {([
  ['city',MapPin,t('الموقع','Location'),['all',...cityList],(x:string)=>x==='all'?t('كل المحافظات','All locations'):lang==='ar'?x:englishName(x)],
  ['purpose',KeyRound,t('نوع العرض','Purpose'),['all','sale','rent'],(x:string)=>x==='all'?t('شراء أو إيجار','Buy or rent'):x==='sale'?t('شراء','Buy'):t('إيجار','Rent')],
  ['kind',House,t('نوع العقار','Property type'),['all','apartment','house','villa','land','commercial'],(x:string)=>x==='all'?t('كل الأنواع','Any type'):typeLabel(x)]
- ] as const).map(([key,Icon,label,values,format])=><label key={key}><Icon/><span>{label}<select aria-label={label} value={f[key]} onChange={e=>apply({...f,[key]:e.target.value})}>{values.map(v=><option key={v} value={v}>{format(v)}</option>)}</select></span><ChevronDown/></label>)}
+ ] as const).map(([key,Icon,label,values,format])=>home&&key==='purpose'?null:<label key={key}><Icon/><span>{label}<select aria-label={label} value={f[key]} onChange={e=>apply({...f,[key]:e.target.value})}>{values.map(v=><option key={v} value={v}>{format(v)}</option>)}</select></span><ChevronDown/></label>)}
  <button className="cw-price" onClick={()=>{dialog.current?.querySelector('form')?.reset();dialog.current?.showModal()}}><Wallet/><span>{t('نطاق السعر','Price range')}<strong>{f.minPrice||f.maxPrice||f.currency!=='all'?[(f.minPrice||'0')+' – '+(f.maxPrice||'∞'),f.currency==='all'?'':f.currency].join(' '):t('كل الأسعار','Any budget')}</strong></span><ChevronDown/></button>
+ {home&&<label><BedDouble/><span>{t('غرف النوم','Bedrooms')}<select aria-label={t('غرف النوم','Bedrooms')} value={f.beds} onChange={e=>apply({...f,beds:Number(e.target.value)})}>
+  {[0,1,2,3,4,5].map(n=><option key={n} value={n}>{n?n+'+':t('أي عدد','Any number')}</option>)}
+ </select></span><ChevronDown/></label>}
  <button className="cw-primary" onClick={()=>home?submit(f):showResults()}>{t('بحث','Search')}<Search size={20}/></button>
  <dialog ref={dialog} className="cw-dialog" aria-label={t('نطاق السعر','Price range')} onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
  <form key={[f.currency,f.minPrice,f.maxPrice].join('-')} onSubmit={e=>{
@@ -82,9 +112,9 @@ export function CustomerCatalog(p:Catalog){
  const t=translate(p.lang),f=p.filters,[more,setMore]=useState(false);
  const results=useRef<HTMLDivElement>(null);
  const update=(v:Partial<Filters>)=>p.apply({...f,...v});
- const explore=<button className="cw-link" onClick={()=>p.visit('explore')}>{t('استكشف العقارات','Explore all homes')}<ArrowRight size={18}/></button>;
+ const explore=<button className="cw-link" onClick={()=>p.visit('explore')}>{t('استكشف العقارات','Explore all homes')}{p.home?<ArrowUpRight size={22}/>:<ArrowRight size={18}/>}</button>;
  return <div className={'cw cw-page'+(p.home?' cw-home':'')}>
- {p.home&&<section className="cw-hero"><h1>{t('اعثر على منزلك في سوريا','Find your home in Syria')}</h1><p>{t('استكشف عقارات للبيع والإيجار، من دمشق إلى الساحل.','Discover homes for sale and rent, from Damascus to the coast.')}</p></section>}
+ {p.home&&<LandingHero lang={p.lang}/>}
  <div className="cw-wrap">
  {!p.home&&<CustomerHeading title={p.saved?t('المحفوظات','Saved'):t('استكشف','Explore')} description={p.saved?t('قارن بين العقارات التي حفظتها.','Keep your favorite homes together and compare the details.'):t('ابحث عن عقار للبيع أو الإيجار في منطقتك المفضلة.','Find homes for sale and rent in your preferred area.')}>{p.saved&&explore}</CustomerHeading>}
  {!p.saved&&<PropertySearch {...p} showResults={()=>{results.current?.focus({preventScroll:true});results.current?.scrollIntoView({block:'start'})}}/>}
@@ -98,7 +128,6 @@ export function CustomerCatalog(p:Catalog){
  <div className="cw-results" ref={results} tabIndex={-1} aria-label={t('نتائج البحث','Search results')}>
  {p.rows.length?<div className="cw-grid">{p.rows.map(l=><PropertyCard key={l.id} l={l} p={p}/>)}</div>:<div className="cw-empty" role="status">{p.loading?t('جارٍ التحميل…','Loading homes…'):p.error?<button onClick={p.retry}>{t('تعذر التحميل، حاول مجدداً','Couldn’t load homes. Retry')}</button>:p.home?t('لا توجد عقارات متاحة حالياً','No homes available right now.'):p.saved&&!p.favorites.length?t('احفظ العقارات باستخدام رمز القلب','Use the heart on a home to save it here.'): <button onClick={()=>p.apply(defaults)}>{t('لا توجد نتائج، امسح الفلاتر','No matches. Clear filters')}</button>}</div>}
  </div>
- {p.home&&<div className="cw-banner"><div><h3>{t('احتفظ بعقاراتك المفضلة','Keep track of your favorites')}</h3><p>{t('ارجع للعقارات المحفوظة وقارن التفاصيل.','Revisit the homes you saved and compare their details.')}</p></div><button className="cw-primary" onClick={()=>p.visit('favorites')}>{t('المحفوظات','Saved homes')}<Heart size={18}/></button></div>}
  {p.saved&&p.recent}</div></div>
 }
 

@@ -116,12 +116,12 @@ body:has(.workspace-home) .listing-form .small-note{color:#617084;line-height:1.
 .ao-grid>section:only-child{grid-column:1/-1}
 
 /* Shared brand treatment for the website and workspace headers */
-:is(.ao .ao-main > header, .cw-head) {
+.ao .ao-main > header {
   background:linear-gradient(110deg,#faf7f0,#fffdf9 55%,#f8f4eb);
   border-color:var(--brand-border);
   isolation:isolate;
 }
-:is(.ao .ao-main > header, .cw-head)::before {
+.ao .ao-main > header::before {
   content:"";
   position:absolute;
   inset:0;
@@ -131,7 +131,7 @@ body:has(.workspace-home) .listing-form .small-note{color:#617084;line-height:1.
   opacity:.13;
   mask-image:linear-gradient(90deg,transparent 12%,#000 66%,transparent 100%);
 }
-[dir=rtl] :is(.ao .ao-main > header, .cw-head)::before {transform:scaleX(-1)}
+[dir=rtl] .ao .ao-main > header::before {transform:scaleX(-1)}
 .ao header .ao-search {
   border-radius:14px;
   background:white;
