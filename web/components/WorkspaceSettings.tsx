@@ -1,9 +1,11 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {Building2,Camera,Check,CheckCircle2,ChevronRight,Globe,KeyRound,Landmark,LogOut,Mail,Pencil,ShieldCheck,UserRound,X} from 'lucide-react';
+import {CustomerHeading,CustomerDialogHeading} from './CustomerUi';
+import AccountField from "./AccountField";
+import {Phone,Building2,Camera,Check,CheckCircle2,ChevronRight,Globe,KeyRound,Landmark,LogOut,Mail,Pencil,ShieldCheck,UserRound} from 'lucide-react';
 import type {Office,OfficeMember,Person,Language} from '@/lib/model';
 
-type Props={roleLabel:string;
+type Props={roleLabel:string;customer?:React.ReactNode;
  lang:Language;demo:boolean;person:Person;email:string;photo?:string|null;
  offices:Office[];members:OfficeMember[];busy:boolean;language:(lang:Language)=>void;
  save:(name:string,phone:string)=>Promise<void>;picture:(file:File|null)=>Promise<void>;
@@ -37,7 +39,7 @@ export default function WorkspaceSettings(p:Props){
  },[file]);
  function open(next:Mode){
   setName(person.full_name||'');setPhone(person.phone||'');choose(p.lang);
-  setMode(next);setFile(null);fail('');modal.current?.showModal()
+  setMode(next);setFile(null);fail('');requestAnimationFrame(()=>{if(modal.current&&!modal.current.open)modal.current.showModal()})
  }
  function close(){if(!locked)modal.current?.close()}
  function pick(item?:File){
@@ -66,13 +68,27 @@ export default function WorkspaceSettings(p:Props){
   finally{setSaving(false)}
  }
  function avatar(src?:string|null){return <span className="as-avatar">{src?<img src={src} alt="" onError={()=>{if(file){setFile(null);fail(t('تعذّر عرض الصورة','Unable to preview this image.'))}}}/>:initials}</span>}
+ const photoButton=<button className="as-photo" disabled={locked} aria-label={titles.photo} onClick={()=>open('photo')}>{avatar(photo)}<span><Camera size={16}/></span></button>;
  const arrow=<ChevronRight size={17}/>;
  const facts=(n:string,number:string)=><div className="as-facts"><div><small>{first}</small><strong dir="auto">{n}</strong></div><div><small>{tel}</small><strong><bdi>{number||missing}</bdi></strong></div></div>;
  return <div className="pd as-page">
+ {p.customer?<><CustomerHeading title={t('حسابي','Account')} description={t('إدارة ملفك الشخصي والأمان وتفضيلات العرض.','Manage your profile, security and preferences.')}/>
+ <div className="cw-account-grid"><div className="pd-card cw-identity">
+ {photoButton}
+ <h2 dir="auto">{fullName}</h2><p dir="ltr">{email}</p>
+ <button className="ao-add" onClick={()=>open('edit')}>{t('تعديل الملف','Edit profile')}<Pencil size={17}/></button>
+ {p.customer}</div>
+ <div className="pd-card cw-preferences">{([
+ ['edit',UserRound,t('المعلومات الشخصية','Personal information'),t('الاسم والبريد ورقم الهاتف','Name, email and phone number')],
+ ['reset',ShieldCheck,t('الأمان','Security'),t('إعادة تعيين كلمة المرور','Reset your password')],
+ ['language',Globe,t('اللغة','Language'),ar?'العربية':'English']
+ ] as const).map(([action,Icon,title,sub])=><button className="as-action" key={action} disabled={locked||(action==='reset'&&!email)} onClick={()=>open(action)}><span><Icon/></span><span><strong>{title}</strong><small>{sub}</small></span><ChevronRight/></button>)}
+ <button className="as-action as-exit" disabled={locked} onClick={p.exit}><span><LogOut/></span><strong>{demo?t('إنهاء المعاينة','Exit preview'):t('خروج','Sign out')}</strong></button>
+ </div></div></>:<>
  <div className="ao-heading"><div><h1>{t('الإعدادات','Settings')}</h1><p>{t('إدارة ملفك الشخصي والأمان وتفضيلات العرض.','Manage your profile, security and display preferences.')}</p></div></div>
  <div className="pd-layout"><div>
  <div className="pd-card">
- <div className="as-identity"><button className="as-photo" aria-label={titles.photo} onClick={()=>open('photo')}>{avatar(photo)}<span><Camera size={16}/></span></button>
+ <div className="as-identity">{photoButton}
  <div><h2 dir="auto">{fullName}</h2><p>{p.roleLabel}</p></div>
  <span className={'ap-tag '+(person.account_status==='active'?'approved':'suspended')}>{person.account_status==='active'?t('نشط','Active'):t('موقوف','Suspended')}</span></div>
  <div className="pd-line"><h2><UserRound size={18}/>{t('المعلومات الشخصية','Personal information')}</h2>
@@ -94,11 +110,13 @@ export default function WorkspaceSettings(p:Props){
  <button className="as-action as-exit" disabled={locked} onClick={p.exit}><span><LogOut size={18}/></span><span><strong>{demo?t('إنهاء المعاينة','Exit preview'):t('تسجيل الخروج','Sign out')}</strong><small>{demo?t('العودة إلى صفحة تسجيل الدخول.','Leave the sample workspace.'):t('إنهاء جلسة مكان.','End your MAKAN session.')}</small></span>{arrow}</button></div>
  <div className="pd-card"><h2><Globe size={18}/>{t('التفضيلات','Preferences')}</h2><button className="as-action" onClick={()=>open('language')}><span><Globe size={18}/></span><span><strong>{titles.language}</strong><small>{ar?'العربية':'English'}</small></span>{arrow}</button></div>
  </div></div>
+ </>}
  <dialog ref={modal} aria-label={titles[mode]} className="pd-confirm" onClose={()=>{setFile(null);fail('')}} onCancel={e=>{if(locked)e.preventDefault()}} onClick={e=>{if(e.target===modal.current)close()}}>
  <form onSubmit={e=>{e.preventDefault();void submit()}}>
- <h2 className="pd-line">{titles[mode]}<button type="button" disabled={locked} aria-label={t('إغلاق','Close')} onClick={close}><X/></button></h2>
- {mode==='edit'&&<><label>{first}<input required name="name" maxLength={160} autoComplete="name" value={name} onChange={e=>{setName(e.target.value);fail('')}}/></label>
- <label>{tel}<input type="tel" dir="ltr" autoComplete="tel" name="phone" maxLength={40} value={phone} onChange={e=>setPhone(e.target.value)}/></label></>}
+ <CustomerDialogHeading title={titles[mode]} closeLabel={t('إغلاق','Close')} close={close} locked={locked}/>
+ {mode==='edit'&&<><AccountField label={first} icon={UserRound}><input required name="name" maxLength={160} autoComplete="name" value={name} onChange={e=>{setName(e.target.value);fail('')}}/></AccountField>
+ {p.customer&&<AccountField label={t('البريد الإلكتروني','Email address')} icon={Mail}><input readOnly dir="ltr" type="text" value={email||missing}/></AccountField>}
+ <AccountField label={tel} icon={Phone}><input type="tel" dir="ltr" autoComplete="tel" name="phone" maxLength={40} value={phone} onChange={e=>setPhone(e.target.value)}/></AccountField></>}
  {mode==='confirm'&&<><p>{t('ستُحفظ هذه المعلومات في حسابك.','These details will appear on your MAKAN profile.')}</p>{facts(name.trim(),phone.trim())}</>}
  {mode==='photo'&&<div className="as-picker">
  {avatar(preview||photo)}<input hidden ref={picker} type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{pick(e.target.files?.[0]);e.target.value=''}}/>

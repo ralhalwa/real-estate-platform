@@ -163,7 +163,7 @@
 }
 
 /* Shared MAKAN sidebar. Keep the ornament in the space between navigation and utilities. */
-.ao {
+.ao, .cw-head {
   --motif: url('/makan-motif.svg') center bottom / 48px 53px repeat;
   --brand-border:#e8decb;
 }

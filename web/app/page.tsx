@@ -1,6 +1,11 @@
 'use client';
 import {useState,useEffect,useCallback,useRef,useId,type FormEvent} from 'react';
 import type {User} from '@supabase/supabase-js';
+import CustomerLegal, {LegalSections} from '@/components/CustomerLegal';
+import CustomerAuthForm, {type AuthMode} from '@/components/CustomerAuthForm';
+import CustomerProperty from '@/components/CustomerProperty';
+import InquiryForm from '@/components/InquiryForm';
+import {SiteHeader,SiteFooter,CustomerCatalog,CustomerInquiries} from '@/components/CustomerWebsite';
 import MobileFilters,{defaults} from '@/components/MobileFilters';
 import MobileCollection from "@/components/MobileCollection";
 import {forgetPhone} from "@/components/PhoneAlerts";
@@ -18,14 +23,13 @@ import {accountChanged} from '@/lib/request-cache.mjs';
 import {authRedirect,cleanAuthReturn,resolveRecovery,resolveConfirmation,resolveInvitation} from '@/lib/auth-return.mjs';
 import MakanAvatar from '@/components/MakanAvatar';
 import UserEditor from '@/components/UserEditor';
-import InquiryStatusPicker from '@/components/InquiryStatusPicker';
 import PeoplePanel from '@/components/PeoplePanel';
 import WorkspaceSettings from '@/components/WorkspaceSettings';
 import AdminLocations from '@/components/AdminLocations';
 import {OfficeImagePicker} from '@/components/OfficeImage';
 import {type Area} from '@/lib/governorates';
 import WorkspaceOffices from "@/components/WorkspaceOffices";
-import InquiryProperty from '@/components/InquiryProperty';
+import CustomerInquiry from '@/components/CustomerInquiry';
 import PropertyGallery from '@/components/PropertyGallery';
 import WorkspaceListingForm from '@/components/WorkspaceListingForm';
 import {canWorkInquiry,inquiryAssignmentOptions} from '@/lib/inquiry-scope.mjs';
@@ -36,7 +40,7 @@ import {cities,demoListings,demoLeads,canManage,isSchemaMissing,type Listing,typ
 type View='home'|'dashboard'|'privacy'|'terms';
 type Panel='explore'|'favorites'|'overview'|'listings'|'leads'|'people'|'offices'|'locations'|'settings';
 type WorkspaceConfirmation={title:string;description:string;label:string;danger?:boolean;run:()=>Promise<void>};
-type AuthMode='signin'|'signup'|'reset'|'newpassword'|'confirm';
+
 const cloneDemo=()=>structuredClone(demoListings);
 const demoPeople:Person[]=[{id:'demo-agent',full_name:'سارة أحمد',phone:'',account_status:'active',created_at:'2026-10-25T08:00:00Z'},{id:'demo-agent-2',full_name:'عمر خالد',phone:'',account_status:'active',created_at:'2026-10-25T08:00:00Z'}];
 const leadStatuses=['new','accepted','rejected','contacted','interested','scheduled_visit','closed','lost'];
@@ -119,12 +123,22 @@ export default function Makan(){
    const initialRestore=identityRef.current===undefined;identityRef.current=nextId;loadSequence.current++;if(!initialRestore)workspaceRequests.clear();
    setUser(session?.user||null);setOfficeForm(null);setUserEditor(false);setRemoveUser(null);setConfirmation(null);setTeamAction(false);setTeamOfficeId(null);setWorkspaceView('personal');setRoles([]);setMembers([]);setProfile(null);setLive([]);setLeads([]);setPeople([]);setOffices([]);setAllRoles([]);setAllMembers([]);setLocations([]);setSaved([]);setDataReady(false);setPanel(nextId&&pendingCustomerPanel.current||'overview');if(nextId)pendingCustomerPanel.current=null;setEdit(false);setLeadDetail(null);setNotes([]);
   }else if(event==='USER_UPDATED'){setUser(session?.user||null)}
-  if(process.env.NODE_ENV==='development'&&!mobileCustomer&&event==='INITIAL_SESSION'&&!session&&['admin','agent','office','staff'].includes(new URLSearchParams(location.search).get('preview')||'')){
+  if(process.env.NODE_ENV==='development'&&!mobileCustomer&&event==='INITIAL_SESSION'&&!session&&['admin','agent','office','staff','customer'].includes(new URLSearchParams(location.search).get('preview')||'')){
    const params=new URLSearchParams(location.search);
    const role=params.get('preview')!,target=params.get('panel');
+   if(role==='customer'){
+    const homes=cloneDemo().slice(0,2).map((l,i):Listing=>({...l,approval_status:'approved',availability_status:'available',
+     image_urls:i?l.image_urls:['/images/courtyard.jpg','/images/interior.jpg'],
+     description:i?'A sunlit apartment with an open living area, warm wood finishes and a furnished kitchen.':'A traditional Damascene house arranged around a private courtyard. The shaded terrace opens onto a stone fountain, with four bedrooms upstairs.',
+     title:i?'Sunlit apartment in Mezzeh':'Courtyard house in Al-Malki',city:'دمشق',district:i?'Mezzeh':'Al-Malki'}));
+    setSamples(homes);setSampleSaved(homes.map(l=>l.id));
+    setSampleLeads(homes.map((l,i)=>({...demoLeads[0],id:'customer-'+i,listing_id:l.id,status:i?'accepted':'new',customer_user_id:'demo-customer',message:i?'Could I arrange a viewing this Thursday?':'Is the courtyard included in the listed area?'})));
+    setDemoRole(role);setDemo(true);setView(location.hash.startsWith('#dashboard/property/')?'dashboard':'home');setPanel('explore');
+   }else{
    const fixture=adminPreview();
    setSamples(fixture.homes);setSampleLeads(fixture.leads);setDemoRole(role);setDemo(true);setView('dashboard');
    setPanel(target&&['listings','leads','offices','people','locations','settings'].includes(target)?target as Panel:'overview');
+   }
    setLang(new URLSearchParams(location.search).get('lang')==='ar'?'ar':'en');
   }
   setAuthReady(true);
@@ -336,7 +350,9 @@ export default function Makan(){
   }
  setDemo(true);setDemoRole(role);setPanel('overview');setOnlySaved(false);setQuery('');setCity('all');setStatus('all');go('dashboard')}
  function liveMode(){if(propertyPage)go('dashboard');setDemo(false);setPanel('overview');setOnlySaved(false);setQuery('');setStatus('all');void load()}
+ const [fromHomepage,setFromHomepage]=useState(false);
  function openListing(listing:Listing){
+  setFromHomepage(view==='home'&&customerSite);
   setView('dashboard');
   setPropertyPageId(listing.id);
   setMobileNav(false);
@@ -348,6 +364,7 @@ export default function Makan(){
   ? panel
   : workspaceMode?(listingAccess?'listings':'leads'):'explore';
  function returnFromProperty(){
+  if(fromHomepage&&customerSite&&!mobileCustomer){setFromHomepage(false);go('home');return}
   setPropertyPageId(null);
   setPanel(propertyBackPanel);
   window.location.hash='dashboard';
@@ -383,7 +400,7 @@ export default function Makan(){
  useEffect(()=>{setComposeId(null);setSendError(false)},[propertyPageId,user?.id,demo]);
  async function submitInquiry(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!selected||busy||selected.availability_status!=='available'||selected.approval_status!=='approved')return;
  setSendError(false);
- const f=new FormData(e.currentTarget);if(guest){showAuth('signin',t('سجّل الدخول لإرسال استفسار عن هذا العقار.','Sign in to send an inquiry about this property.'));return}setBusy(true);try{const payload={listing_id:selected.id,customer_user_id:user?.id||'demo-customer',assigned_agent_user_id:selected.agent_user_id,customer_name:String(f.get('name')),customer_phone:String(f.get('phone')),message:String(f.get('message')),status:'new'};if(demo)setSampleLeads(v=>[{...payload,id:crypto.randomUUID(),created_at:new Date().toISOString()},...v]);else{const {error}=await supabase.from('leads').insert(payload);if(error)throw error}setComposeId(null);notify(demo?t('تمت إضافة استفسار تجريبي إلى لوحة العملاء','Demo inquiry added to dashboard leads'):t('وصل استفسارك إلى الوكيل','Your inquiry has been sent to the agent'));if(!demo)await load()}catch(e){if(mobileCustomer)setSendError(true);else notify((e as Error).message)}finally{setBusy(false)}}
+ const f=new FormData(e.currentTarget);if(guest){showAuth('signin',t('سجّل الدخول لإرسال استفسار عن هذا العقار.','Sign in to send an inquiry about this property.'));return}setBusy(true);try{const payload={listing_id:selected.id,customer_user_id:user?.id||'demo-customer',assigned_agent_user_id:selected.agent_user_id,customer_name:String(f.get('name')),customer_phone:String(f.get('phone')),message:String(f.get('message')),status:'new'};if(demo)setSampleLeads(v=>[{...payload,id:crypto.randomUUID(),created_at:new Date().toISOString()},...v]);else{const {error}=await supabase.from('leads').insert(payload);if(error)throw error}setComposeId(null);notify(demo?t('تمت إضافة استفسار تجريبي إلى لوحة العملاء','Demo inquiry added to dashboard leads'):t('وصل استفسارك إلى الوكيل','Your inquiry has been sent to the agent'));if(!demo)await load()}catch{setSendError(true)}finally{setBusy(false)}}
  const [notesState,setNotesState]=useState("");
  const noteRequest=useRef(0);
  const demoNotes=useRef(new Map<string,typeof notes>());
@@ -421,7 +438,6 @@ export default function Makan(){
    notify(assigning?t('تم إسناد الاستفسار','Inquiry reassigned'):t('تم تحديث الاستفسار','Inquiry updated'));
   }finally{setBusy(false)}
  }
- async function updateLead(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!leadDetail||!canEditInquiry)return;const f=new FormData(e.currentTarget);const next=String(f.get('status'));const note=String(f.get('note')||'');setBusy(true);try{if(demo){setSampleLeads(v=>v.map(x=>x.id===leadDetail.id?{...x,status:next}:x))}else{const {error}=await supabase.rpc('update_lead',{p_lead_id:leadDetail.id,p_status:next,p_note:note});if(error)throw error;await load()}setLeadDetail(null);notify(t('تم تحديث الاستفسار','Inquiry updated'))}catch(e){notify((e as Error).message)}finally{setBusy(false)}}
  function confirmWorkspaceChange(action:Omit<WorkspaceConfirmation,'run'>,mutate:()=>PromiseLike<{error:{message:string}|null}>,success:string){
   if(demo||busy)return;
   setConfirmation({...action,run:async()=>{
@@ -521,11 +537,12 @@ export default function Makan(){
   }finally{setBusy(false)}
  }
  const [samplePhotos,setSamplePhotos]=useState<Record<string,string>>({});
- const dashboardPerson=demo?previewPeople.find(u=>u.id===(admin?'demo-admin':inquiryUserId)):profile;
+ const [sampleCustomer,setSampleCustomer]=useState<Person>({id:'demo-customer',full_name:'Noor Ali',phone:'',account_status:'active',created_at:'2026-10-01'});
+ const dashboardPerson=demo?demoRole==='customer'?sampleCustomer:previewPeople.find(u=>u.id===(admin?'demo-admin':inquiryUserId)):profile;
  const workspacePhoto=demo?samplePhotos[dashboardPerson?.id||'']:profilePhoto;
  async function saveWorkspaceProfile(full_name:string,phone:string){
   if(demo){
-   setPreviewPeople(rows=>rows.map(u=>u.id===dashboardPerson?.id?{...u,full_name,phone}:u));
+   if(demoRole==='customer')setSampleCustomer(u=>({...u,full_name,phone}));else setPreviewPeople(rows=>rows.map(u=>u.id===dashboardPerson?.id?{...u,full_name,phone}:u));
   }else{
    if(!user||!profile||user.id!==profile.id)throw Error(t('أعد تسجيل الدخول','Sign in again.'));
    const {error}=await supabase.from('profiles').update({full_name,phone}).eq('id',user.id).select('id').single();
@@ -567,7 +584,9 @@ export default function Makan(){
   setConfirmation({
    title:demo?t('إنهاء المعاينة؟','Exit preview?'):t('تسجيل الخروج؟','Sign out?'),
    label:demo?t('إنهاء المعاينة','Exit preview'):t('تسجيل الخروج','Sign out'),danger:true,
-   description:demo?t('ستغادر مساحة العمل التجريبية.','You’ll leave the sample workspace.'):t('ستحتاج إلى تسجيل الدخول مجدداً للوصول إلى لوحة التحكم.','You’ll need to sign in again to access the dashboard.'),
+   description:website
+    ?demo?t('ستغادر معاينة حساب العميل.','You’ll leave the customer preview.'):t('سجّل الدخول مجدداً للوصول إلى محفوظاتك واستفساراتك.','Sign in again to access your saved homes and inquiries.')
+    :demo?t('ستغادر مساحة العمل التجريبية.','You’ll leave the sample workspace.'):t('ستحتاج إلى تسجيل الدخول مجدداً للوصول إلى لوحة التحكم.','You’ll need to sign in again to access the dashboard.'),
    run:async()=>{if(demo)liveMode();else await signOut()}
   });
  }
@@ -737,15 +756,14 @@ export default function Makan(){
    </div>
   </article>
  }
- const filters=<><label className="search-field"><Search size={17}/><input placeholder={t('ابحث عن عقار أو حي…','Search a property or neighbourhood…')} aria-label={t('بحث','Search')} value={query} onChange={e=>setQuery(e.target.value)}/></label><select aria-label={t('المحافظة','Governorate')} value={city} onChange={e=>setCity(e.target.value)}><option value="all">{t('كل المحافظات','All governorates')}</option>{cities.map(c=><option key={c}>{c}</option>)}</select><select aria-label={t('نوع العرض','Purpose')} value={purpose} onChange={e=>setPurpose(e.target.value)}><option value="all">{t('بيع وإيجار','Rent & sale')}</option><option value="sale">{t('للبيع','For sale')}</option><option value="rent">{t('للإيجار','For rent')}</option></select><button className={'button small '+(filtersOpen?'tinted':'')} aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(v=>!v)}><SlidersHorizontal size={15}/>{t('تصفية','Filters')}</button></>;
- const extraFilters=filtersOpen&&<div className="extra-filters"><label>{t('نوع العقار','Property type')}<select value={kind} onChange={e=>setKind(e.target.value)}><option value="all">{t('الكل','All')}</option>{['apartment','house','villa','land','commercial'].map(x=><option value={x} key={x}>{typeLabel(x)}</option>)}</select></label><label>{t('العملة','Currency')}<select value={currency} onChange={e=>{setCurrency(e.target.value);setMaxPrice('')}}><option value="all">{t('كل العملات','All currencies')}</option><option>USD</option><option>SYP</option></select></label><label>{t('أعلى سعر','Maximum price')}<input type="number" min="0" value={maxPrice} onChange={e=>setMaxPrice(e.target.value)} placeholder={t('بدون حد','No limit')}/></label><label>{t('الترتيب','Sort')}<select value={sort} onChange={e=>setSort(e.target.value)}><option value="newest">{t('الأحدث','Newest')}</option><option value="price-low">{t('السعر: الأقل أولاً','Price: low first')}</option><option value="price-high">{t('السعر: الأعلى أولاً','Price: high first')}</option></select></label><button className="text-btn" onClick={()=>{setQuery('');setCity('all');setPurpose('all');setKind('all');setCurrency('all');setMaxPrice('');setSort('newest');setStatus('all');setOnlySaved(false)}}>{t('إعادة ضبط','Reset')}</button><p className="small-note">{t('اختر عملة واحدة لمقارنة الأسعار. لا نحول العملات تلقائياً.','Select one currency to compare prices. Currency conversion is not applied.')}</p></div>;
+
  const Busy=()=>busy?<LoaderCircle size={16} className="spin"/>:null;
  useEffect(()=>{if(panel==='people'&&!admin)setPanel(officeManager?'offices':'overview')},[panel,admin,officeManager]);
- function changePanel(p:Panel){if(p==='people'){setUsersVisit(n=>n+1);window.scrollTo({top:0,behavior:'instant'})}if(staff)setLeadDetail(null);if(p==='listings')setInventory(initialInventory);setDirectoryMatch('');if(mobileCustomer){setRoomFilters({minPrice:'',beds:0,baths:0});setSort('newest');setFiltersOpen(false)}if(propertyPage){setPropertyPageId(null);window.location.hash='dashboard'}if(staff||p!==panel||propertyPage)window.scrollTo({top:0,behavior:'instant'});setPanel(p);setQuery('');setStatus('all');setCity('all');setPurpose('all');setOnlySaved(p==='favorites');setKind('all');setMaxPrice('');setCurrency('all')}
+ function changePanel(p:Panel){if(p==='people'){setUsersVisit(n=>n+1);window.scrollTo({top:0,behavior:'instant'})}if(!mobileCustomer)setLeadDetail(null);if(p==='listings')setInventory(initialInventory);setDirectoryMatch('');if(mobileCustomer||!staff){setRoomFilters({minPrice:'',beds:0,baths:0});setSort('newest');setFiltersOpen(false)}if(propertyPage){setPropertyPageId(null);window.location.hash='dashboard'}if(staff||p!==panel||propertyPage)window.scrollTo({top:0,behavior:'instant'});setPanel(p);setQuery('');setStatus('all');setCity('all');setPurpose('all');setOnlySaved(p==='favorites');setKind('all');setMaxPrice('');setCurrency('all')}
  function openCustomerPage(destination:Panel){
   setMobileNav(false);
   if(guest&&destination!=='explore'&&!(mobileCustomer&&['settings','favorites','leads'].includes(destination))){
-   if(mobileCustomer)pendingCustomerPanel.current=destination;
+   pendingCustomerPanel.current=destination;
    const note=destination==='favorites'?t('سجّل الدخول لعرض عقاراتك المفضلة.','Sign in to view your saved properties.')
     :destination==='leads'?t('سجّل الدخول لعرض استفساراتك.','Sign in to view your inquiries.'):'';
    showAuth('signin',note);
@@ -799,7 +817,7 @@ export default function Makan(){
 
  function Empty({title,text,action}:{title:string;text:string;action?:React.ReactNode}){return <div className="empty-state"><span className="empty-icon"><Home size={25}/></span><h3>{title}</h3><p>{text}</p>{action}</div>}
  const propertyPageTitle=workspaceMode&&canReviewSelected?t('مراجعة العقار','Property review'):t('تفاصيل العقار','Property details');
- const propertyBackLabel=propertyBackPanel==='leads'?t('العودة إلى الاستفسارات','Back to inquiries'):propertyBackPanel==='favorites'?t('العودة إلى المحفوظات','Back to saved properties'):t('العودة إلى العقارات','Back to properties');
+ const propertyBackLabel=fromHomepage&&customerSite&&!mobileCustomer?t('العودة للرئيسية','Back to home'):propertyBackPanel==='leads'?t('العودة إلى الاستفسارات','Back to inquiries'):propertyBackPanel==='favorites'?t('العودة إلى المحفوظات','Back to saved properties'):t('العودة إلى العقارات','Back to properties');
  const propertyBackButton=<button type="button" className="button small property-page-back" onClick={returnFromProperty}
   aria-label={propertyBackLabel} title={propertyBackLabel}>
   {lang==='ar'?<ArrowRight size={15}/>:<ArrowLeft size={15}/>}
@@ -826,17 +844,17 @@ export default function Makan(){
   {icon:Armchair,label:t('التأثيث','Furnishing'),value:selected.furnishing?furnishingLabels[selected.furnishing]:t('غير محدد','Not specified')},
   {icon:CalendarDays,label:t('متاح من','Available from'),value:listingDate(selected.available_from)},
  ].map(({icon:Icon,label,value})=><div key={label}><dt><Icon size={16}/>{label}</dt><dd>{value}</dd></div>);
- const listingDetail=selected&&<div className="listing-detail"><div className="detail-heading"><div><span className={'badge '+selected.approval_status}>{statusLabel(selected.approval_status)}</span><h1 id="property-page-title" dir="auto">{selected.title}</h1><p className="location"><MapPin size={15}/>{selected.city}، {selected.district}</p></div></div><PropertyGallery key={selected.id} images={selected.image_urls.map(safeImage).filter(Boolean)} title={selected.title} arabic={lang==='ar'}/>{mobileCustomer&&<strong className="home-kind">{typeLabel(selected.property_type)} / {selected.purpose==='sale'?t('للبيع','For sale'):t('للإيجار','For rent')}</strong>}<div className="detail-price"><bdi>{price(selected,lang)}</bdi><small>{selected.purpose==='rent'?(selected.rent_period==='year'?t('سنوياً','per year'):t('شهرياً','per month')):t('للبيع','For sale')}</small></div><div className="property-page-columns"><section className="property-page-overview"><h2>{t('عن العقار','About this property')}</h2><dl className="makan-listing-facts">
+ const listingDetail=mobileCustomer&&selected&&<div className="listing-detail"><div className="detail-heading"><div><span className={'badge '+selected.approval_status}>{statusLabel(selected.approval_status)}</span><h1 id="property-page-title" dir="auto">{selected.title}</h1><p className="location"><MapPin size={15}/>{selected.city}، {selected.district}</p></div></div><PropertyGallery key={selected.id} images={selected.image_urls.map(safeImage).filter(Boolean)} title={selected.title} arabic={lang==='ar'}/>{mobileCustomer&&<strong className="home-kind">{typeLabel(selected.property_type)} / {selected.purpose==='sale'?t('للبيع','For sale'):t('للإيجار','For rent')}</strong>}<div className="detail-price"><bdi>{price(selected,lang)}</bdi><small>{selected.purpose==='rent'?(selected.rent_period==='year'?t('سنوياً','per year'):t('شهرياً','per month')):t('للبيع','For sale')}</small></div><div className="property-page-columns"><section className="property-page-overview"><h2>{t('عن العقار','About this property')}</h2><dl className="makan-listing-facts">
  {propertyFacts}
  </dl><p className="detail-description" dir="auto">{selected.description}</p></section><aside className="property-page-actions">
  {listingAgentCard}
- {view==='dashboard'&&(admin||(isAgent&&selected.agent_user_id===(demo?inquiryUserId:user?.id))||(officeManager&&workspaceMemberships.some(m=>m.office_id===selected.office_id&&m.office_role==='manager'&&m.membership_status==='active')))?<><div className="detail-operations"><h3>{t('إدارة الإعلان','Manage listing')}</h3><p className="small-note">{t('الوكيل المسؤول: ','Responsible agent: ')}{contact?.name||currentPeople.find(p=>p.id===selected.agent_user_id)?.full_name||profile?.id===selected.agent_user_id&&profile.full_name||t('غير معيّن لوكيل معروف','Not assigned to a known agent')}</p><div className="hero-cta"><button className="button" disabled={busy||selected.approval_status==='suspended'&&!canReviewSelected} onClick={()=>openEditor(selected)}>{t('تعديل التفاصيل','Edit details')}</button><label className="availability-select">{t('توفر العقار','Availability')}<select value={selected.availability_status} disabled={busy} onChange={e=>void availability(selected,e.target.value)}>{['available','sold','rented','unavailable'].map(s=><option value={s} key={s}>{statusLabel(s)}</option>)}</select></label></div></div>{canReviewSelected&&<div className="review-box"><h3>{t('قرار المراجعة','Review decision')}</h3><label>{t('ملاحظة المراجعة','Review note')}<textarea value={reviewNote} onChange={e=>setReviewNote(e.target.value)} placeholder={t('سبب الرفض مطلوب عند رفض الإعلان','A reason is required when rejecting a listing')} rows={3} maxLength={3000}/></label><div className="hero-cta"><button className="button solid" disabled={busy||selected.approval_status==='approved'} onClick={()=>void moderate('approved')}><Busy/><Check size={16}/>{t('اعتماد ونشر','Approve & publish')}</button><button className="button" disabled={busy} onClick={()=>void moderate('rejected')}>{t('رفض الإعلان','Reject listing')}</button><button className="text-btn danger" disabled={busy} onClick={()=>void moderate('suspended')}>{t('إيقاف','Suspend')}</button></div></div>}{reviews.length>0&&<div className="review-history"><h3>{t('سجل المراجعة','Review history')}</h3>{reviews.map(r=><div key={r.id}><span className={'badge '+r.decision}>{statusLabel(r.decision)}</span><span>{date(r.created_at,lang)}</span><p>{r.reason}</p></div>)}</div>}</>:selected.availability_status!=='available'?<div className="message">{statusLabel(selected.availability_status)} · {t('هذا العقار لم يعد متاحاً للاستفسارات الجديدة.','This property is no longer available for new inquiries.')}</div>:guest?<div className="inquiry-form">
+ {selected.availability_status!=='available'?<p>{statusLabel(selected.availability_status)}</p>:guest?<div className="inquiry-form">
   <h3>{t('استفسر عن العقار','Ask about this property')}</h3>
   <p>{t('سجّل الدخول لمراسلة الوكيل ومتابعة استفسارك.','Sign in to message the agent and follow your inquiry.')}</p>
   <button type="button" className="button solid guest-inquiry-button" onClick={()=>showAuth('signin',t('سجّل الدخول لإرسال استفسار عن هذا العقار.','Sign in to send an inquiry about this property.'))}>
    <Inbox size={16}/>{t('سجّل الدخول لإرسال استفسار','Sign in to send an inquiry')}
   </button>
- </div>:mobileCustomer?null:<form className="inquiry-form" onSubmit={submitInquiry}><h3>{t('استفسر عن العقار','Ask about this property')}</h3><p>{t('ستصل رسالتك ومعلومات التواصل إلى الوكيل المسؤول.','Your message and contact details will reach the responsible agent.')}</p><div className="form-grid"><label>{t('اسمك','Your name')}<input name="name" required minLength={2} maxLength={160} defaultValue={profile?.full_name||''}/></label><label>{t('رقم الهاتف','Phone number')}<input name="phone" type="tel" required minLength={5} maxLength={40} defaultValue={profile?.phone||''}/></label></div><label>{t('رسالتك','Message')}<textarea name="message" rows={3} minLength={5} maxLength={3000} required defaultValue={t('مرحباً، أود معرفة المزيد وتحديد موعد للمعاينة.','Hello, I would like to learn more and arrange a viewing.')}/></label><button className="button solid" disabled={busy||selected.approval_status!=='approved'}><Busy/><Inbox size={16}/>{t('إرسال الاستفسار','Send inquiry')}</button>{selected.approval_status!=='approved'&&<p className="small-note">{t('لم يُنشر هذا العقار بعد. يمكنك اعتماده من لوحة الإدارة التجريبية.','This property is not published yet. Approve it from the demo admin dashboard.')}</p>}</form>}</aside></div></div>;
+ </div>:null}</aside></div></div>;
  const mobileTabs=[
   {destination:'explore',label:t('استكشف','Explore'),icon:Compass},
   {destination:'favorites',label:t('المفضلة','Saved'),icon:Heart},
@@ -847,7 +865,7 @@ export default function Makan(){
  const privacySections=[[t('ما يجمعه الحساب','Account information'),t('يُحفظ الاسم والبريد الإلكتروني ورقم الهاتف الذي تضيفه، مع العقارات المحفوظة والاستفسارات المرسلة.','We store your name, email, phone number if provided, saved properties and submitted inquiries.')],
   [t('مشاركة الاستفسارات','Sharing inquiries'),t('عند إرسال استفسار، تُشارك معلومات التواصل والرسالة مع الوكيل المسؤول ومدير مكتبه ومدير المنصة حسب الصلاحيات.','When you submit an inquiry, its contact details and message are shared with the responsible agent, their office manager and platform administrators according to their permissions.')],
   [t('الحساب والطلبـات','Account requests'),t('يمكن تعديل الاسم ورقم الهاتف من صفحة حسابي. يجب تحديد جهة التواصل المسؤولة عن طلبات حذف البيانات قبل الإطلاق العام.','You can edit your name and phone in My account. A responsible contact for data deletion requests must be established before public launch.')]];
- const termsSections=[[t('دور المنصة','Role of the platform'),t('بيت يسهّل عرض العقارات والتواصل بشأنها. يجب التحقق من الملكية والمستندات وتفاصيل أي اتفاق بشكل مستقل.','MAKAN facilitates property discovery and communication. Ownership, documents and the details of any agreement must be independently verified.')],
+ const termsSections=[[t('دور المنصة','Role of the platform'),t('مكان يسهّل عرض العقارات والتواصل بشأنها. يجب التحقق من الملكية والمستندات وتفاصيل أي اتفاق بشكل مستقل.','MAKAN facilitates property discovery and communication. Ownership, documents and the details of any agreement must be independently verified.')],
   [t('دقة الإعلانات','Listing accuracy'),t('المعلن مسؤول عن دقة بيانات العقار وحقوق الصور. مراجعة الإعلان ليست ضماناً للملكية أو الحالة القانونية للعقار.','Advertisers are responsible for accurate property information and image rights. Listing review is not a guarantee of ownership or legal status.')],
   [t('المعاينة','Preview content'),t('المحتوى التجريبي والصور التصورية معروضة لتقييم التصميم فقط وليست عروض بيع أو إيجار فعلية.','Demo content and concept images are for design evaluation and are not actual offers to sell or rent.')]];
  const legalTitle=view==='privacy'?t('الخصوصية والبيانات','Privacy & data'):t('شروط استخدام المنصة','Platform terms');
@@ -857,15 +875,30 @@ export default function Makan(){
    <button onClick={()=>go('privacy')}><ShieldCheck/>{t('سياسة الخصوصية','Privacy policy')}<ChevronRight/></button>
    <button onClick={()=>go('terms')}><FileText/>{t('شروط الاستخدام','Terms of use')}<ChevronRight/></button>
  </>;
- const personalForm=!mobileCustomer&&panel==='settings'&&!guest&&<form className="form-card profile-form" onSubmit={requestProfileSave}>{!demo&&<label>{t('صورة الملف الشخصي','Profile photo')}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy||!profile} onChange={event=>{
- const file=event.currentTarget.files?.[0];
- event.currentTarget.value='';
- if(file)void uploadProfilePhoto(file);
- }}/><small>{t('تُحفظ الصورة فور اختيارها. JPG أو PNG أو WebP، حتى 5 ميغابايت.','Saves when you select a file. JPG, PNG or WebP, up to 5 MB.')}</small></label>}<label>{t('الاسم الكامل','Full name')}<input name="name" required maxLength={160} defaultValue={demo?'نور علي':profile?.full_name||''}/></label><label>{t('رقم الهاتف','Phone')}<input name="phone" type="tel" maxLength={40} defaultValue={profile?.phone||''}/></label><label>{t('البريد الإلكتروني','Email')}<input value={user?.email||'preview@example.com'} disabled dir="ltr"/></label><div className="profile-save-row"><p>{t('حافظ على تحديث بيانات التواصل.','Keep your contact details up to date.')}</p><button className="button solid" disabled={busy}><Busy/>{t('حفظ التغييرات','Save changes')}</button></div></form>;
  const scopeSwitch=!admin&&officeManager&&isAgent&&<div className="workspace-view-switch" role="group" aria-label={t('نطاق مساحة العمل','Workspace scope')}><button aria-pressed={workspaceView==='personal'} onClick={()=>{setWorkspaceView('personal');changePanel('overview');setLeadDetail(null)}}>{t('مساحتي','My workspace')}</button><button aria-pressed={workspaceView==='office'} onClick={()=>{setWorkspaceView('office');changePanel('overview');setLeadDetail(null)}}>{t('مساحة المكتب','Office workspace')}</button></div>;
  const dashboardAccess={directory:admin,teams:admin||officeManager,review:admin||effectiveWorkspace==='office',listings:listingAccess,create:admin||isAgent};
  const ownOffices=workspaceMemberships.filter(m=>m.user_id===inquiryUserId&&m.membership_status==='active');
  const teamOffices=assignmentOffices.filter(o=>admin||managesOffice(o.id));
+ const website=!mobileCustomer&&customerSite;
+ const site={
+  lang,active:view==='home'?'home':customerPage?panel:'',name:guest?'':dashboardPerson?.full_name||user?.email?.split('@')[0]||t('حسابي','Account'),photo:workspacePhoto,
+  visit:(dest:'home'|'explore'|'favorites'|'leads'|'settings')=>dest==='home'?go('home'):openCustomerPage(dest),
+  language:()=>setLang(lang==='ar'?'en':'ar'),legal:(dest:'privacy'|'terms')=>go(dest)
+ };
+ const customerInquiries=(recent:boolean)=><CustomerInquiries recent={recent} lang={lang} leads={sentInquiries} homes={marketplaceData}
+  open={l=>void openLead(l,true)} image={safeImage} status={statusLabel} explore={()=>openCustomerPage('explore')}/>;
+ const customerPrice=(l:Listing)=>lang==='en'&&l.currency==='USD'?'$'+Number(l.price).toLocaleString('en-US'):price(l,lang);
+ const catalog=(home:boolean)=><CustomerCatalog key={home?'home':panel} home={home} lang={lang} saved={!home&&panel==='favorites'}
+  filters={mobileFilters} apply={f=>{if(home)openCustomerPage('explore');applyMobileFilters(f)}} locations={available.map(l=>l.city)}
+  rows={home?available.slice(0,2):filtered()} busy={busy} favorites={favorites} open={openListing} save={favorite}
+  typeLabel={typeLabel} image={safeImage} price={customerPrice} status={statusLabel} visit={site.visit}
+  loading={!demo&&loading} error={demo?'':error} retry={()=>void load()} recent={customerInquiries(true)}/>;
+ const accountSettings=dashboardPerson?<WorkspaceSettings roleLabel={profileAccessLabel} key={dashboardPerson.id} person={dashboardPerson} lang={lang} language={setLang} demo={demo}
+  email={demo?'preview@example.com':user?.email||''} photo={workspacePhoto} offices={assignmentOffices}
+  members={(demo?previewMembers:members).filter(m=>m.user_id===dashboardPerson.id)} busy={busy}
+  customer={website?<><div className="cw-count"><button onClick={()=>site.visit('favorites')}><Heart size={17}/>{t('المحفوظات','Saved')} <strong>{savedProperties.length}</strong></button><button onClick={()=>site.visit('leads')}><MessageCircle size={17}/>{t('الاستفسارات','Inquiries')} <strong>{sentInquiries.length}</strong></button></div>{!demo&&members.length>0&&<AccountAffiliations lang={lang} members={members} offices={assignmentOffices}/>}</>:undefined}
+  save={saveWorkspaceProfile} picture={saveWorkspacePicture} reset={requestWorkspaceReset} exit={requestWorkspaceExit}/>:
+  <button className="ao-add" onClick={()=>void load()}>{t('إعادة تحميل الحساب','Reload profile')}</button>;
  return <>
  <a className="skip-link" href="#content">{t('انتقل إلى المحتوى','Skip to content')}</a>
  {mobileCustomer&&!propertyPage&&<header className="customer-app-header">
@@ -873,7 +906,7 @@ export default function Makan(){
   <button className="alerts-bell" onClick={()=>inbox.show('inbox')} aria-label={t('الإشعارات','Notifications')+' ('+inbox.count+')'}><Bell size={21}/>{inbox.count>0&&<span>{inbox.count}</span>}</button>
   <button className="language-btn" onClick={()=>setLang(lang==='ar'?'en':'ar')} aria-label={t('Switch to English','التبديل إلى العربية')}><Globe size={17}/>{lang==='ar'?'EN':'عربي'}</button>
  </header>}
- {!mobileCustomer&&!workspaceMode&&<header className="site-header modern-home-header makan-header">
+ {website?<SiteHeader {...site}/>:!mobileCustomer&&!workspaceMode&&<header className="site-header modern-home-header makan-header">
   <div className="container header-inner">
    <button className="brand-link" onClick={()=>go('home')} aria-label={t('مكان الرئيسية','MAKAN home')}><MakanLogo/></button>
    <nav className={mobileNav?'open':''} aria-label={t('القائمة الرئيسية','Main navigation')}>
@@ -892,9 +925,10 @@ export default function Makan(){
    </div>
   </div>
  </header>}
- {demo&&!workspaceMode&&<div className={'demo-banner '+(workspaceMode?'workspace-demo-banner':'')}><div className="container"><span><Eye size={15}/>{t('وضع المعاينة · البيانات والصور توضيحية ولا تُحفظ في الحساب الحقيقي.','Preview mode · Illustrative data and images. Changes do not affect live records.')}</span>{!mobileCustomer&&<select aria-label={t('معاينة الدور','Preview role')} value={demoRole} onChange={e=>{setDemoRole(e.target.value);changePanel('overview')}}><option value="admin">{t('مدير المنصة','Administrator')}</option><option value="agent">{t('الوكيل','Agent')}</option><option value="office">{t('مدير المكتب','Office manager')}</option><option value="staff">{t('موظف مكتب','Office staff')}</option><option value="customer">{t('عميل','Customer')}</option></select>}<button onClick={liveMode}>{t('العودة للنسخة الحقيقية','Exit preview')}<X size={14}/></button></div></div>}
- <main id="content" className={workspaceMode?'workspace-home':customerPage?'workspace-page makan-surface makan-customer-site':view==='home'?'makan-home-page':'makan-surface'}>
- {view==='home'&&<div className="makan-home">
+ {demo&&website&&<button className="cw-preview-exit" onClick={liveMode}>{t('معاينة · إنهاء','Preview · Exit')}</button>}
+ {demo&&!workspaceMode&&!website&&<div className={'demo-banner '+(workspaceMode?'workspace-demo-banner':'')}><div className="container"><span><Eye size={15}/>{t('وضع المعاينة · البيانات والصور توضيحية ولا تُحفظ في الحساب الحقيقي.','Preview mode · Illustrative data and images. Changes do not affect live records.')}</span>{!mobileCustomer&&<select aria-label={t('معاينة الدور','Preview role')} value={demoRole} onChange={e=>{setDemoRole(e.target.value);changePanel('overview')}}><option value="admin">{t('مدير المنصة','Administrator')}</option><option value="agent">{t('الوكيل','Agent')}</option><option value="office">{t('مدير المكتب','Office manager')}</option><option value="staff">{t('موظف مكتب','Office staff')}</option><option value="customer">{t('عميل','Customer')}</option></select>}<button onClick={liveMode}>{t('العودة للنسخة الحقيقية','Exit preview')}<X size={14}/></button></div></div>}
+ <main id="content" className={website||(!mobileCustomer&&(view==='privacy'||view==='terms'))?'cw-main':workspaceMode?'workspace-home':customerPage?'workspace-page makan-surface makan-customer-site':view==='home'?'makan-home-page':'makan-surface'}>
+ {view==='home'&&website?catalog(true):view==='home'&&<div className="makan-home">
   <section className="makan-landing-hero makan-container" aria-labelledby="makan-title">
    <img src="/images/courtyard.jpg" alt="" fetchPriority="high"/>
    <div className="makan-landing-copy">
@@ -938,11 +972,7 @@ export default function Makan(){
     back={returnFromProperty} backLabel={propertyBackLabel} edit={()=>openEditor(selected)} busy={busy} label={statusLabel}
     facts={propertyFacts} reviews={demo?previewReviews.filter(r=>r.listing_id===selected.id):reviews.filter(r=>r.listing_id===selected.id)}
     note={reviewNote} write={setReviewNote} moderate={moderate} availability={value=>availability(selected,value)}/>
-   :panel==='settings'?(dashboardPerson?<WorkspaceSettings roleLabel={profileAccessLabel} key={dashboardPerson.id} person={dashboardPerson} lang={lang} language={setLang} demo={demo}
-    email={demo?'preview@example.com':user?.email||''} photo={workspacePhoto} offices={assignmentOffices}
-    members={(demo?previewMembers:members).filter(m=>m.user_id===dashboardPerson.id)} busy={busy}
-    save={saveWorkspaceProfile} picture={saveWorkspacePicture} reset={requestWorkspaceReset} exit={requestWorkspaceExit}/>:
-    <button className="ao-add" onClick={()=>void load()}>{t('إعادة تحميل الحساب','Reload profile')}</button>)
+   :panel==='settings'?accountSettings
    :panel==='locations'&&dashboardAccess.directory?<AdminLocations ar={lang==='ar'} areas={areas} homes={marketplaceData} busy={busy} save={saveLocation}/>
    :panel==='people'&&dashboardAccess.directory?<PeoplePanel key={usersVisit} initialSearch={directoryMatch} photoUrls={photoUrls}
     onCreate={()=>{setTeamAction(false);setTeamOfficeId(null);setUserActionError('');setUserEditor(null)}}
@@ -965,7 +995,13 @@ export default function Makan(){
    notes={notes} notesState={notesState} download={rows=>exportLeads(rows)} assign={id=>saveWorkspaceInquiry({id})} save={(status,note)=>saveWorkspaceInquiry({status,note})}/>
    :panel==='listings'&&listingAccess&&<WorkspaceProperties create={dashboardAccess.create} review={dashboardAccess.review} canEdit={canEditListing} ar={lang==='ar'} homes={data} offices={assignmentOffices}
    filters={inventory} update={setInventory} status={status} setStatus={setStatus} image={safeImage}
-   label={statusLabel} kind={typeLabel} open={openListing} edit={openEditor}/>}</WorkspaceDashboard>:<div className="makan-container makan-customer-content"><div className="dashboard-main">{
+   label={statusLabel} kind={typeLabel} open={openListing} edit={openEditor}/>}</WorkspaceDashboard>:website&&propertyPage?
+ <CustomerProperty home={selected} lang={lang} contact={contact} facts={propertyFacts}
+  images={selected?.image_urls.map(safeImage).filter(Boolean)||[]} price={selected?customerPrice(selected):''}
+  back={returnFromProperty} backLabel={propertyBackLabel} saved={!!selected&&favorites.includes(selected.id)}
+  toggle={()=>{if(selected)void favorite(selected)}} busy={busy} guest={guest} status={statusLabel}
+  inquire={()=>{if(guest)showAuth('signin',t('سجّل الدخول لمراسلة الوكيل.','Sign in to message the agent.'));else if(selected)setComposeId(selected.id)}}/>
+ :!mobileCustomer&&!propertyPage&&(panel==='explore'||panel==='favorites')?catalog(false):<div className={!mobileCustomer&&!propertyPage?'cw-site-content':'makan-container makan-customer-content'}><div className={!mobileCustomer&&!propertyPage?'cw-inner':'dashboard-main'}>{
  error&&!demo&&!(mobileCustomer&&guest&&panel==='settings')&&
  <div className="message error" role="alert">
   <AlertCircle size={17}/>
@@ -994,8 +1030,8 @@ export default function Makan(){
   listings={marketplaceData} signIn={()=>{pendingCustomerPanel.current=panel;showAuth()}}
   explore={()=>openCustomerPage('explore')} open={lead=>void openLead(lead,true)}
   status={statusLabel} image={safeImage} renderHome={l=><Card key={l.id} l={l}/>}/>}
- { !staff&&(panel==='explore'||!mobileCustomer&&panel==='favorites')&&<section className="customer-properties">{mobileCustomer?<div className="app-home-search">
-  <h1>{panel==='favorites'?t('عقاراتك المفضلة','Saved homes'):t('اعثر على منزلك','Find your home')}</h1>
+ {mobileCustomer&&!staff&&panel==='explore'&&<section className="customer-properties"><div className="app-home-search">
+  <h1>{t('اعثر على منزلك','Find your home')}</h1>
   <label className="region-picker"><MapPin size={16}/><select aria-label={t('المحافظة','Governorate')} value={city} onChange={e=>setCity(e.target.value)}>
    <option value="all">{t('كل المحافظات','All governorates')}</option>{cities.map(c=><option key={c}>{c}</option>)}
   </select><ChevronDown size={16}/></label>
@@ -1004,46 +1040,17 @@ export default function Makan(){
    <button className="filter-trigger" aria-label={t('تصفية','Filters')} aria-haspopup="dialog" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(true)}><SlidersHorizontal size={22}/>{advancedFilterCount>0&&<span>{advancedFilterCount}</span>}</button>
   </div>
   <div className="home-purpose">{[['all',t('الكل','All homes')],['sale',t('شراء','Buy')],['rent',t('إيجار','Rent')]].map(([value,label])=><button key={value} aria-pressed={purpose===value} onClick={()=>setPurpose(value)}>{label}</button>)}</div>
- </div>:<><div className="workspace-page-header makan-pattern"><div><h1>{panel==='favorites'?t('عقاراتك المفضلة','Your favorites'):t('ابحث عن عقار','Find a home')}</h1></div></div><div className="filter-bar">{filters}</div></>}
- {mobileCustomer?filtersOpen&&<Modal title={t('تصفية العقارات','Filters')} closeLabel={t('إغلاق','Close')} onClose={()=>setFiltersOpen(false)}>
+ </div>
+ {filtersOpen&&<Modal title={t('تصفية العقارات','Filters')} closeLabel={t('إغلاق','Close')} onClose={()=>setFiltersOpen(false)}>
   <MobileFilters initial={mobileFilters} count={f=>filtered(false,f).length} lang={lang} typeLabel={typeLabel} apply={applyMobileFilters}/>
- </Modal>:extraFilters}
- <div className="results-line">{mobileCustomer&&<h2>{panel==='favorites'?t('المحفوظات','Saved'):query||advancedFilterCount||purpose!=='all'||city!=='all'?t('نتائج البحث','Search results'):t('عقارات متاحة','Available homes')}</h2>}<span>{filtered().length} {t('عقار','properties')}</span></div>{mobileCustomer&&guest&&panel==='explore'&&!available.length&&!error&&!loading?<div className="sample-invite">
+ </Modal>}
+ <div className="results-line">{mobileCustomer&&<h2>{query||advancedFilterCount||purpose!=='all'||city!=='all'?t('نتائج البحث','Search results'):t('عقارات متاحة','Available homes')}</h2>}<span>{filtered().length} {t('عقار','properties')}</span></div>{mobileCustomer&&guest&&panel==='explore'&&!available.length&&!error&&!loading?<div className="sample-invite">
   <img src="/images/courtyard.jpg" alt=""/>
   <p>{t('لا توجد عقارات منشورة حالياً.','No live listings yet.')}</p>
   <button className="button solid" onClick={()=>{changePanel('explore');preview('customer')}}>{t('تصفّح عقارات تجريبية','Explore sample homes')}</button>
- </div>:filtered().length?<div className="property-grid makan-card-grid">{filtered().map(l=><Card key={l.id} l={l}/>)}</div>:<Empty title={panel==='favorites'?t('لا توجد عقارات مفضلة مطابقة','No matching favorites'):t('لا توجد عقارات مطابقة','No matching properties')} text={t('جرّب تغيير البحث أو تصفّح جميع العقارات.','Try changing your filters or browse all properties.')} action={<button className="button" onClick={()=>changePanel('explore')}>{t('جميع العقارات','All properties')}</button>}/>}</section>}
+ </div>:filtered().length?<div className="property-grid makan-card-grid">{filtered().map(l=><Card key={l.id} l={l}/>)}</div>:<Empty title={t('لا توجد عقارات مطابقة','No matching properties')} text={t('جرّب تغيير البحث أو تصفّح جميع العقارات.','Try changing your filters or browse all properties.')} action={<button className="button" onClick={()=>changePanel('explore')}>{t('جميع العقارات','All properties')}</button>}/>}</section>}
  {panel==='overview'&&renderOverview()}
- {!mobileCustomer&&panel==='leads'&&<section className="makan-inbox" aria-labelledby="makan-inbox-title">
-  <header className="workspace-page-header makan-pattern">
-   <h1 id="makan-inbox-title">{staff?t('الاستفسارات','Inquiries'):t('استفساراتي','My inquiries')}</h1>
-   {staff&&!sentView&&visibleInquiries.length>0&&<button className="button" onClick={()=>exportLeads()}><Download size={15}/>{t('تصدير CSV','Export CSV')}</button>}
-  </header>
-  {staff&&<div className="makan-inbox-switch" role="group" aria-label={t('نوع الاستفسارات','Inquiry direction')}>
-   <button type="button" aria-pressed={!sentView} onClick={()=>setInquiryTab('received')}><Inbox size={16}/>{t('الواردة','Received')}<span>{receivedInquiries.length}</span></button>
-   <button type="button" aria-pressed={sentView} onClick={()=>setInquiryTab('sent')}><Mail size={16}/>{t('المرسلة','Sent')}<span>{sentInquiries.length}</span></button>
-  </div>}
-  {visibleInquiries.length?<ul className="makan-inbox-list">
-   {visibleInquiries.map(lead=>{
-    const property=marketplaceData.find(l=>l.id===lead.listing_id)?.title||t('استفسار عن عقار','Property inquiry');
-    return <li key={lead.id}>
-     <button className="makan-inbox-row" type="button" data-new={!sentView&&lead.status==='new'} onClick={()=>void openLead(lead)}>
-      <MakanAvatar photoUrl={photoUrls?.[lead.customer_user_id]} name={lead.customer_name}/>
-      <span className="makan-inbox-copy">
-       <strong dir="auto">{sentView?property:lead.customer_name}</strong>
-       {!sentView&&<span className="makan-inbox-property"><Building2 size={13}/><bdi>{property}</bdi></span>}
-       <span className="makan-inbox-message" dir="auto">{lead.message}</span>
-      </span>
-      <span className="makan-inbox-meta">
-       <span className={'badge '+lead.status}>{statusLabel(lead.status)}</span>
-       <time dateTime={lead.created_at}>{date(lead.created_at,lang)}</time>
-      </span>
-      <span className="makan-inbox-arrow">{lang==='ar'?<ArrowLeft size={16}/>:<ArrowRight size={16}/>}</span>
-     </button>
-    </li>
-   })}
-  </ul>:<Empty title={sentView?t('لا توجد استفسارات مرسلة','No sent inquiries'):t('لا توجد استفسارات واردة','No received inquiries')} text={sentView?t('ستظهر هنا الرسائل التي ترسلها بشأن العقارات.','Messages you send about properties will appear here.'):t('ستظهر هنا استفسارات العقارات الواردة.','Incoming property inquiries will appear here.')}/>}
- </section>}
+ {panel==='leads'&&!mobileCustomer&&customerInquiries(false)}
 
 
  {panel==='settings'&&mobileCustomer&&guest&&<section className="customer-app-guest">
@@ -1089,7 +1096,7 @@ export default function Makan(){
   {!demo&&members.length>0&&<AccountAffiliations lang={lang} members={members} offices={assignmentOffices}/>}
   <button className="member-exit" disabled={busy} onClick={()=>demo?liveMode():void signOut()}><LogOut size={18}/>{demo?t('إنهاء المعاينة','Exit preview'):t('تسجيل الخروج','Sign out')}</button>
  </section>}
- {panel==='settings'&&!mobileCustomer&&<><div className={'profile-page profile-theme-'+profileAccess}><div className="workspace-page-header makan-pattern"><h1>{t('حسابي','My account')}</h1>{customerPage&&<button className="button" onClick={()=>demo?liveMode():void signOut()}><LogOut size={16}/>{demo?t('إنهاء المعاينة','Exit preview'):t('تسجيل الخروج','Sign out')}</button>}</div><div className="profile-identity makan-pattern"><MakanAvatar previewLanguage={lang} photoUrl={profilePhoto} className="profile-avatar" role={profileAccess==='standard'?'customer':profileAccess} name={demo?t('نور علي','Noor Ali'):profile?.full_name||user?.email}/><div><h2>{demo?t('نور علي','Noor Ali'):profile?.full_name||t('حساب مكان','MAKAN account')}</h2><p dir="ltr">{demo?'preview@example.com':user?.email}</p><span className="profile-access-label">{profileAccessLabel}</span></div>{(demo||profile?.account_status==='active')&&<span className="profile-active"><span/>{t('حساب نشط','Account active')}</span>}</div><div className="account-layout"><div className="profile-personal"><div className="profile-section-title"><Settings size={19}/><h2>{t('البيانات الشخصية','Personal information')}</h2></div>{personalForm}{!demo&&<button className="text-btn profile-password-link" onClick={()=>showAuth('reset')}>{t('إعادة تعيين كلمة المرور','Reset your password')}</button>}</div><AccountAffiliations lang={lang} members={demo?(demoRole==='admin'?[]:workspaceMemberships.filter(m=>m.user_id===(demoRole==='office'?'demo-manager':demoRole==='staff'?'demo-staff':'demo-agent'))):members} offices={assignmentOffices}/></div></div></>}
+ {panel==='settings'&&!mobileCustomer&&<div className="ao cw-settings">{accountSettings}</div>}
  </>}
  </div></div>}
  </>}
@@ -1102,23 +1109,17 @@ export default function Makan(){
     <h3>{legalTitle}</h3>
     <p>{policyDraft}</p>
    </header>
-   {legalSections.map(([title,body],index)=>{
-    const Icon=(view==='privacy'?[UserRound,MessageCircle,FileText]:[Building2,CheckCircle2,Eye])[index];
-    return <section key={title}>
-     <h3><span><Icon size={19}/></span>{title}</h3>
-     <p>{body}</p>
-    </section>
-   })}
+   <LegalSections kind={view} sections={legalSections} mobile/>
    <button type="button" onClick={()=>openCustomerPage('settings')}>
     {lang==='ar'?<ArrowRight size={18}/>:<ArrowLeft size={18}/>}{t('العودة إلى حسابي','Back to my account')}
    </button>
   </article>
- </Modal>:(view==='privacy'||view==='terms')&&<section className="container legal-page"><span className="eyebrow">{t('وثائق المنصة','PLATFORM DOCUMENTS')}</span><h1>{legalTitle}</h1><div className="message"><FileText size={19}/>{policyDraft}</div>{legalSections.map(([title,body])=><div key={title}><h2>{title}</h2><p>{body}</p></div>)}</section>}
+ </Modal>:(view==='privacy'||view==='terms')&&<CustomerLegal kind={view} sections={legalSections} draft={policyDraft} ar={lang==='ar'} visit={go}/>}
  </main>
  {mobileCustomer&&!propertyPage&&<nav className="customer-app-tabs" aria-label={t('التنقل الرئيسي','Main navigation')}>
   {mobileTabs.map(({destination,label,icon:Icon})=><button key={destination} aria-current={view==='dashboard'&&panel===destination?'page':undefined} onClick={()=>openCustomerPage(destination)}><span><Icon size={21}/></span>{label}</button>)}
  </nav>}
- {!mobileCustomer&&!workspaceMode&&<footer className="footer makan-footer"><div className="container footer-top"><button className="brand-link" onClick={()=>go('home')}><MakanLogo/></button><div><button onClick={()=>go('privacy')}>{t('الخصوصية','Privacy')}</button><button onClick={()=>go('terms')}>{t('الشروط','Terms')}</button>{customerSite?<button onClick={()=>openCustomerPage('explore')}>{t('ابحث عن عقار','Find a home')}</button>:<button onClick={()=>go('dashboard')}>{t('مساحة الأعمال','Workspace')}</button>}</div></div><div className="container footer-bottom"><span>© {new Date().getFullYear()} {t('مكان للحلول العقارية','MAKAN. Every beginning has a place.')}</span></div></footer>}
+ {website?<SiteFooter {...site}/>:!mobileCustomer&&!workspaceMode&&<footer className="footer makan-footer"><div className="container footer-top"><button className="brand-link" onClick={()=>go('home')}><MakanLogo/></button><div><button onClick={()=>go('privacy')}>{t('الخصوصية','Privacy')}</button><button onClick={()=>go('terms')}>{t('الشروط','Terms')}</button>{customerSite?<button onClick={()=>openCustomerPage('explore')}>{t('ابحث عن عقار','Find a home')}</button>:<button onClick={()=>go('dashboard')}>{t('مساحة الأعمال','Workspace')}</button>}</div></div><div className="container footer-bottom"><span>© {new Date().getFullYear()} {t('مكان للحلول العقارية','MAKAN. Every beginning has a place.')}</span></div></footer>}
  {admin&&officeForm&&<Modal title={officeForm==='new'?t('إضافة مكتب جديد','Create an office'):t('ربط حساب مسجل','Add existing account')} closeLabel={t('إغلاق','Close')} onClose={()=>{if(!busy)setOfficeForm(null)}}>
  <form className="user-editor-form" onSubmit={officeForm==='new'?createAdminOffice:addMember}>
  {officeForm==='new'?<><p>{t('يمكنك توثيق المكتب بعد إنشائه.','New offices start unverified. You can verify the office from its details page.')}</p>
@@ -1178,10 +1179,10 @@ export default function Makan(){
    </section>
    {auth==='reset'&&<p className="recovery-hint"><ShieldCheck size={19}/>{t('لا تتغيّر كلمة مرورك إلا بعد فتح الرابط وحفظ كلمة مرور جديدة.','Your current password stays the same until you open the link and save a new one.')}</p>}
   </form>
- </Modal>:auth&&<Modal authDialog closeLabel={t('إغلاق','Close')} title={auth==='signin'?t('أهلاً بعودتك','Welcome back'):auth==='signup'?t('تبدأ حكايتك هنا','Your story starts here'):auth==='reset'?t('استعادة الحساب','Reset your password'):auth==='confirm'?t('تأكيد بريدك الإلكتروني','Confirm your email'):t('كلمة مرور جديدة','New password')} onClose={()=>{pendingCustomerPanel.current=null;setAuth(null)}}><form onSubmit={handleAuth} className="auth-form">{auth!=='newpassword'&&<p>{auth==='confirm'?t('أدخل بريدك الإلكتروني لإرسال رابط تأكيد جديد. لا تحتاج كلمة مرور.','Enter your email to receive a new confirmation link. No password needed.'):auth==='signup'?t('أنشئ حسابك لحفظ العقارات والتواصل مع الوكلاء. حسابات الأعمال تُفعّل من الإدارة.','Create your account to save homes and contact agents. Business access is assigned by an administrator.'):auth==='reset'?t('أدخل بريد حسابك لإرسال رابط الاستعادة.','Enter your account email to receive a reset link.'):auth==='signin'?t('سجّل الدخول إلى حسابك في مكان.','Sign in to your MAKAN account.'):null}</p>}{auth==='newpassword'&&<p role="status">{recoveryReady?t('اختر كلمة مرور جديدة من 8 أحرف على الأقل، ثم أكدها أدناه.','Choose a new password of at least 8 characters, then confirm it below.'):t('جاري التحقق من رابط الاستعادة…','Verifying your reset link…')}</p>}{auth==='signup'&&<label>{t('الاسم الكامل','Full name')}<input name="name" autoComplete="name" minLength={2} maxLength={160} required/></label>}{auth!=='newpassword'&&<label>{t('البريد الإلكتروني','Email')}<input name="email" type="email" placeholder={mobileCustomer?'name@example.com':undefined} autoComplete="email" required dir="ltr"/></label>}{auth!=='reset'&&auth!=='confirm'&&<label>{auth==='newpassword'?t('كلمة المرور الجديدة','New password'):t('كلمة المرور','Password')}<input name="password" placeholder={mobileCustomer?'••••••••':undefined} type={mobileCustomer&&auth==='signin'&&reveal?'text':'password'} minLength={8} maxLength={128} autoComplete={auth==='signin'?'current-password':'new-password'} required dir="ltr"/></label>}{mobileCustomer&&auth==='signin'&&<div className="login-options">
- <button type="button" aria-pressed={reveal} onClick={()=>setReveal(v=>!v)}>{reveal?<EyeOff size={17}/>:<Eye size={17}/>}{reveal?t('إخفاء','Hide password'):t('إظهار','Show password')}</button>
- <button type="button" onClick={()=>showAuth('reset')}>{t('نسيت كلمة المرور؟','Forgot password?')}</button>
- </div>}{auth==='newpassword'&&<label>{t('تأكيد كلمة المرور الجديدة','Confirm new password')}<input name="confirm_password" type="password" minLength={8} maxLength={128} autoComplete="new-password" required dir="ltr"/></label>}{authError&&<p className="form-error" role="alert">{Array.isArray(authError)?t(authError[0],authError[1]):authError}</p>}{authNote&&<p className="message success" role="status">{authNote}</p>}<button type="submit" className="button solid full" disabled={busy||(auth==='newpassword'&&!recoveryReady)}><Busy/>{auth==='signin'?t('تسجيل الدخول','Sign in'):auth==='signup'?t('إنشاء الحساب','Create account'):auth==='reset'?t('إرسال رابط الاستعادة','Send reset link'):auth==='confirm'?t('إعادة إرسال رسالة التأكيد','Resend confirmation email'):t('حفظ كلمة المرور','Save password')}</button>{!mobileCustomer&&auth==='signin'&&<button type="button" className="text-btn" onClick={()=>showAuth('reset')}>{t('نسيت كلمة المرور؟','Forgot password?')}</button>}{auth==='signin'&&<button type="button" className="text-btn" onClick={()=>showAuth('confirm')}>{t('إعادة إرسال تأكيد البريد','Resend confirmation email')}</button>}{auth!=='newpassword'&&<div className="auth-switch">{auth==='signin'?t('ليس لديك حساب؟','New here?'):t('لديك حساب؟','Already have an account?')}<button type="button" className="text-btn" onClick={()=>showAuth(auth==='signin'?'signup':'signin')}>{auth==='signin'?t('إنشاء حساب','Create an account'):t('تسجيل الدخول','Sign in')}</button></div>}</form></Modal>}
+ </Modal>:auth&&<Modal authDialog closeLabel={t('إغلاق','Close')} title={auth==='signin'?t('أهلاً بعودتك','Welcome back'):auth==='signup'?t('إنشاء حساب','Create an account'):auth==='reset'?t('استعادة الحساب','Reset your password'):auth==='confirm'?t('تأكيد بريدك الإلكتروني','Confirm your email'):t('كلمة مرور جديدة','New password')} onClose={()=>{pendingCustomerPanel.current=null;setAuth(null)}}>
+  <CustomerAuthForm key={auth} mode={auth} t={t} mobile={mobileCustomer} busy={busy}
+   ready={recoveryReady} error={authError} note={authNote} change={showAuth} submit={handleAuth}/>
+ </Modal>}
  {edit!==false&&<Modal closeLabel={t('إغلاق','Close')} title={edit?t('تعديل العقار','Edit property'):t('أضف مساحة جديدة','Add a new property')} onClose={()=>setEdit(false)} wide>
  <WorkspaceListingForm canAssign={admin}
   edit={edit} busy={busy} demo={demo} lang={lang}
@@ -1244,71 +1245,19 @@ export default function Makan(){
    </div>
   </form>
  </Modal>}
- {mobileCustomer&&!guest&&selected&&composeId===selected.id&&<Modal
+ {(mobileCustomer||website)&&!guest&&selected&&composeId===selected.id&&<Modal
   title={t('إرسال استفسار','Send inquiry')} closeLabel={t('إغلاق','Close')}
   onClose={()=>{setComposeId(null);setSendError(false)}}>
-  <form className="customer-inquiry compose-inquiry" onSubmit={submitInquiry} onChange={()=>setSendError(false)}>
-   <section className="compose-home">
-    <div className="inquiry-thumb">
-     <Building2 size={22}/>
-     {safeImage(selected.image_urls[0])&&<img src={safeImage(selected.image_urls[0])} alt="" onError={e=>{e.currentTarget.hidden=true}}/>}
-    </div>
-    <div>
-     <h3 dir="auto">{selected.title}</h3>
-     <p><MapPin size={14}/>{[selected.district,selected.city].filter(Boolean).join(' · ')}</p>
-     <strong><bdi>{price(selected,lang)}</bdi></strong>
-     <small>{selected.purpose==='sale'?t('للبيع','For sale'):selected.rent_period==='year'?t('سنوياً','per year'):t('شهرياً','per month')}</small>
-    </div>
-   </section>
-   <section className="compose-fields">
-    <label htmlFor="compose-message"><MessageCircle/>{t('رسالتك','Your message')}</label>
-    <textarea id="compose-message" name="message" dir="auto" rows={4} minLength={5} maxLength={3000} required
-     defaultValue={t('مرحباً، أود معرفة المزيد وتحديد موعد للمعاينة.','Hello, I would like to learn more and arrange a viewing.')}/>
-   </section>
-   <section className="compose-fields">
-    <h3><UserRound/>{t('بيانات التواصل','Contact details')}</h3>
-    <label>{t('الاسم الكامل','Full name')}
-     <input name="name" autoComplete="name" required minLength={2} maxLength={160} defaultValue={profile?.full_name||''}/>
-    </label>
-    <label>{t('رقم الهاتف','Phone number')}
-     <input name="phone" autoComplete="tel" type="tel" dir="ltr" required minLength={5} maxLength={40} defaultValue={profile?.phone||''}/>
-    </label>
-   </section>
-   <div className="compose-submit">
-    {selected.approval_status!=='approved'||selected.availability_status!=='available'?
-     <p role="alert">{t('هذا العقار غير متاح للاستفسارات حالياً.','This home is no longer accepting inquiries.')}</p>
-    :sendError?<p role="alert">{t('تعذّر إرسال الاستفسار. حاول مرة أخرى.','Couldn’t send your inquiry. Please try again.')}</p>
-    :<p>{demo?t('معاينة فقط. لن تُرسل الرسالة.','Preview only. No message will be sent.'):t('ستصل رسالتك وبيانات التواصل إلى وكيل العقار.','The listing agent will receive your message and contact details.')}</p>}
-    <button type="submit" disabled={busy||selected.approval_status!=='approved'||selected.availability_status!=='available'}>
-     {busy?<Busy/>:<Send size={18}/>}{busy?t('جارٍ الإرسال…','Sending…'):t('إرسال استفسار','Send inquiry')}
-    </button>
-   </div>
-  </form>
+  <InquiryForm selected={selected} lang={lang} image={safeImage(selected.image_urls[0])}
+   amount={mobileCustomer?price(selected,lang):customerPrice(selected)} profile={mobileCustomer?profile:dashboardPerson}
+   demo={demo} busy={busy} sendError={sendError} clearError={()=>setSendError(false)} submitInquiry={submitInquiry}/>
  </Modal>}
- {mobileCustomer&&leadDetail&&<Modal title={t('تفاصيل الاستفسار','Inquiry details')} closeLabel={t('إغلاق','Close')} onClose={()=>setLeadDetail(null)}>
-  <div className="customer-inquiry">
-   <InquiryProperty key={leadDetail.listing_id} listing={leadProperty} lang={lang}
-    onOpen={()=>{if(leadProperty){setLeadDetail(null);openListing(leadProperty)}}}/>
-   <section className="sent-message">
-    <header>
-     <h3>{t('رسالتك','Your message')}</h3>
-     <span data-closed={['closed','lost','rejected'].includes(leadDetail.status)}>{statusLabel(leadDetail.status)}</span>
-    </header>
-    <time dateTime={leadDetail.created_at}><Clock3 size={14}/>{new Intl.DateTimeFormat(lang==='ar'?'ar-SY':'en-GB',{dateStyle:'medium',timeStyle:'short'}).format(new Date(leadDetail.created_at))}</time>
-    <p dir="auto">{leadDetail.message}</p>
-   </section>
-   <section className="sent-contact">
-    <h3>{t('بيانات التواصل المرسلة','Contact details shared')}</h3>
-    <div>
-     <MakanAvatar name={leadDetail.customer_name} photoUrl={profilePhoto} previewLanguage={lang}/>
-     <div><strong dir="auto">{leadDetail.customer_name}</strong>
-      {leadDetail.customer_phone?<a href={'tel:'+leadDetail.customer_phone.replace(/[^+\d]/g,'')}><Phone size={14}/><bdi dir="ltr">{leadDetail.customer_phone}</bdi></a>:<small>{t('لم يُقدّم رقم هاتف','No phone number provided')}</small>}
-     </div>
-    </div>
-   </section>
-  </div>
+ {(mobileCustomer||website)&&leadDetail&&<Modal title={t('تفاصيل الاستفسار','Inquiry details')} closeLabel={t('إغلاق','Close')} onClose={()=>{setLeadDetail(null);setNotes([])}}>
+  <CustomerInquiry key={leadDetail.id} mobile={mobileCustomer} leadDetail={leadDetail} listing={leadProperty}
+   image={safeImage(leadProperty?.image_urls[0])} amount={leadProperty?customerPrice(leadProperty):''}
+   lang={lang} profilePhoto={workspacePhoto} statusLabel={statusLabel}
+   onOpen={()=>{if(leadProperty){setLeadDetail(null);setNotes([]);openListing(leadProperty)}}}/>
  </Modal>}
- {!mobileCustomer&&!staff&&leadDetail&&<Modal wide title={t('تفاصيل الاستفسار','Inquiry details')} onClose={()=>{setLeadDetail(null);setNotes([])}}><div className="inquiry-detail-layout"><InquiryProperty key={leadDetail.listing_id} listing={leadProperty} lang={lang} onOpen={()=>{if(leadProperty){setLeadDetail(null);setNotes([]);void openListing(leadProperty)}}}/><form className="lead-detail inquiry-contact-panel" onSubmit={updateLead}><div className="inquiry-contact-heading"><span className="eyebrow">{sentView?t('استفسارك المرسل','YOUR SENT INQUIRY'):t('تفاصيل صاحب الاستفسار','INQUIRER DETAILS')}</span><div className="inquiry-person"><MakanAvatar previewLanguage={lang} photoUrl={photoUrls?.[leadDetail.customer_user_id]} name={leadDetail.customer_name}/><div><h3>{leadDetail.customer_name}</h3><p>{sentView?t('أرسلت هذا الاستفسار','You sent this inquiry'):t('مهتم بهذا العقار','Interested in this property')}</p></div><span className={'badge '+leadDetail.status}>{statusLabel(leadDetail.status)}</span></div></div><dl className="inquiry-contact-facts"><div><dt>{t('رقم التواصل','Contact number')}</dt><dd>{leadDetail.customer_phone?<a href={'tel:'+leadDetail.customer_phone.replace(/[^+\d]/g,'')}><Phone size={15}/><bdi>{leadDetail.customer_phone}</bdi></a>:t('لم يُقدّم رقم هاتف','No phone number provided')}</dd></div><div><dt>{t('تاريخ الاستفسار','Received on')}</dt><dd>{new Intl.DateTimeFormat(lang==='ar'?'ar-SY':'en-GB',{dateStyle:'medium',timeStyle:'short'}).format(new Date(leadDetail.created_at))}</dd></div></dl><section className="inquiry-message"><h4>{t('الرسالة','Message')}</h4><blockquote>{leadDetail.message}</blockquote></section><div className="inquiry-followup"><h4>{canEditInquiry?t('المتابعة','Follow-up'):t('متابعة الاستفسار','Inquiry progress')}</h4>{canReassign?<label>{t('المسؤول عن المتابعة','Assigned to')}<select value={leadDetail.assigned_agent_user_id} disabled={busy||demo} onChange={async e=>{const nextId=e.target.value;setBusy(true);const {error}=await supabase.rpc('assign_lead',{p_lead_id:leadDetail.id,p_agent_user_id:nextId});if(error)notify(error.message);else{setLeadDetail({...leadDetail,assigned_agent_user_id:nextId});await load();notify(t('تم إسناد الاستفسار','Inquiry reassigned'))}setBusy(false)}}>{!reassignmentOptions.some(p=>p.id===leadDetail.assigned_agent_user_id)&&<option value={leadDetail.assigned_agent_user_id}>{currentPeople.find(p=>p.id===leadDetail.assigned_agent_user_id)?.full_name||t('المسؤول المعيّن حالياً','Currently assigned person')}</option>}{reassignmentOptions.map(p=><option key={p.id} value={p.id}>{p.full_name||p.id}</option>)}</select></label>:<p className="small-note">{t('المسؤول عن المتابعة: ','Assigned to: ')}{currentPeople.find(p=>p.id===leadDetail.assigned_agent_user_id)?.full_name||(leadDetail.assigned_agent_user_id===inquiryUserId?profile?.full_name:t('عضو الفريق المسؤول','Responsible team member'))}</p>}{canEditInquiry?<><InquiryStatusPicker key={leadDetail.id} initial={leadDetail.status} statuses={leadStatuses} label={statusLabel} title={t('حالة الاستفسار','Inquiry status')}/><label>{t('ملاحظة داخلية','Internal note')}<textarea name="note" rows={3} maxLength={3000} placeholder={t('لن تظهر الملاحظة للعميل','Not visible to the customer')}/></label><button className="button solid" disabled={busy}><Busy/>{t('حفظ المتابعة','Save follow-up')}</button>{notes.length>0&&<section className="notes"><h3>{t('الملاحظات السابقة','Previous notes')}</h3>{notes.map(n=><div key={n.id}><p>{n.note}</p><small>{date(n.created_at,lang)}</small></div>)}</section>}</>:<span className={'badge '+leadDetail.status}>{statusLabel(leadDetail.status)}</span>}</div></form></div></Modal>}
  {notice&&<div className="toast" role="status"><CheckCircle2 size={18}/><span>{notice}</span><button aria-label={t('إغلاق','Close')} onClick={()=>setNotice('')}><X size={16}/></button></div>}
  </>
 }

@@ -337,7 +337,7 @@ body.customer-app {
 /* Compose a property inquiry */
 .customer-app .compose-inquiry {gap:14px;padding-block-end:0}
 .compose-inquiry section {background:white;border-radius:20px;padding:18px;box-shadow:0 3px 16px #10254206}
-.compose-inquiry .compose-home {display:grid;grid-template-columns:88px minmax(0,1fr);align-items:center;gap:14px;padding:12px;overflow-wrap:anywhere}
+.inquiry-surface .compose-home {display:grid;grid-template-columns:88px minmax(0,1fr);align-items:center;gap:14px;padding:12px;overflow-wrap:anywhere}
 .compose-home .inquiry-thumb {height:88px;border-radius:14px}
 .compose-home p {display:flex;align-items:center;gap:4px;margin:5px 0 8px;font-size:13px;color:var(--muted)}
 .compose-home strong {font-size:16px;font-weight:800}
