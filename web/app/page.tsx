@@ -32,6 +32,8 @@ import WorkspaceOffices from "@/components/WorkspaceOffices";
 import CustomerInquiry from '@/components/CustomerInquiry';
 import PropertyGallery from '@/components/PropertyGallery';
 import WorkspaceListingForm from '@/components/WorkspaceListingForm';
+import {signInDestination} from '@/lib/sign-in-destination.mjs';
+import {personalCollections,togglePreviewFavorite} from '@/lib/personal-collections.mjs';
 import {canWorkInquiry,inquiryAssignmentOptions} from '@/lib/inquiry-scope.mjs';
 import AccountAffiliations from '@/components/AccountAffiliations';
 import {listingsForWorkspace,eligibleAgents,agentOfficeIds} from '@/lib/workspace-scope.mjs';
@@ -83,7 +85,7 @@ export default function Makan(){
  const [previewReviews,setPreviewReviews]=useState<Review[]>([]);const [reviews,setReviews]=useState<Review[]>([]);
  const [confirmation,setConfirmation]=useState<WorkspaceConfirmation|null>(null);
  const [schemaMissing,setSchemaMissing]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState('');const [notice,setNotice]=useState('');const [busy,setBusy]=useState(false);
- const [auth,setAuth]=useState<AuthMode|null>(null);const [recoveryReady,setRecoveryReady]=useState(false);const [authError,setAuthError]=useState<string|[string,string]>('');const [authNote,setAuthNote]=useState('');const [propertyPageId,setPropertyPageId]=useState<string|null>(null);const [edit,setEdit]=useState<Listing|null|false>(false);const [listingAgent,setListingAgent]=useState('');const [listingOffice,setListingOffice]=useState('');const [reviewNote,setReviewNote]=useState('');const [saved,setSaved]=useState<string[]>([]);const [sampleSaved,setSampleSaved]=useState<string[]>([]);const [inquiryTab,setInquiryTab]=useState<'received'|'sent'>('received');const [leadDetail,setLeadDetail]=useState<Lead|null>(null);const [notes,setNotes]=useState<{id:string;note:string;created_at:string}[]>([]);
+ const [auth,setAuth]=useState<AuthMode|null>(null);const [recoveryReady,setRecoveryReady]=useState(false);const [authError,setAuthError]=useState<string|[string,string]>('');const [authNote,setAuthNote]=useState('');const [propertyPageId,setPropertyPageId]=useState<string|null>(null);const [edit,setEdit]=useState<Listing|null|false>(false);const [listingAgent,setListingAgent]=useState('');const [listingOffice,setListingOffice]=useState('');const [reviewNote,setReviewNote]=useState('');const [saved,setSaved]=useState<string[]>([]);const [sampleSaved,setSampleSaved]=useState<Record<string,string[]>>({});const [inquiryTab,setInquiryTab]=useState<'received'|'sent'>('received');const [leadDetail,setLeadDetail]=useState<Lead|null>(null);const [notes,setNotes]=useState<{id:string;note:string;created_at:string}[]>([]);
  const [purpose,setPurpose]=useState('all');const [city,setCity]=useState('all');const [kind,setKind]=useState('all');const [query,setQuery]=useState('');const [maxPrice,setMaxPrice]=useState('');const [currency,setCurrency]=useState('all');const [sort,setSort]=useState('newest');const [inventory,setInventory]=useState(initialInventory);const [status,setStatus]=useState('all');const [onlySaved,setOnlySaved]=useState(false);const [filtersOpen,setFiltersOpen]=useState(false);const [demoRole,setDemoRole]=useState('admin');
  const admin=!mobileCustomer&&(demo?demoRole==='admin':roles.includes('admin'));const staff=!mobileCustomer&&(demo?demoRole!=='customer':canManage(roles,members));const active=profile?.account_status!=='suspended';const officeManager=!mobileCustomer&&(demo?demoRole==='office':members.some(m=>m.office_role==='manager'&&m.membership_status==='active'));
  const furnishingLabels:Record<Furnishing,string>={furnished:t('مفروش','Furnished'),partly_furnished:t('مفروش جزئياً','Partly furnished'),unfurnished:t('غير مفروش','Unfurnished')};
@@ -94,11 +96,21 @@ export default function Makan(){
   return new Intl.DateTimeFormat(lang==='ar'?'ar-SY':'en-GB',{dateStyle:'medium',timeZone:value.length===10?'UTC':'Asia/Damascus'}).format(parsed);
  };
  const notify=(s:string)=>setNotice(s);
- const go=(v:View)=>{setView(v);setMobileNav(false);setPropertyPageId(null);window.location.hash=v==='home'?'':v;window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})};
+ const [signingInId,setSigningInId]=useState<string|null>(null);
+ const [personalPanel,setPersonalPanel]=useState<Panel|null>(null);
+ function showPersonalTab(tab:Panel,id?:string){
+  setPersonalPanel(tab);setPropertyPageId(id||null);setView('dashboard');setLeadDetail(null);
+  window.location.hash='personal/'+tab+(id?'/property/'+id:'');
+  window.scrollTo({top:0,behavior:'instant'});
+ }
+ const go=(v:View)=>{setPersonalPanel(null);setView(v);setMobileNav(false);setPropertyPageId(null);window.location.hash=v==='home'?'':v;window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})};
  useEffect(()=>{
   if(localStorage.getItem('bayt-language')==='en')setLang('en');
   const onHash=()=>{
    const hash=window.location.hash.slice(1);
+   const personal=!mobileCustomer&&/^personal\/(explore|favorites|leads|settings)(?:\/property\/([a-z0-9-]+))?$/i.exec(hash);
+   setPersonalPanel(personal?personal[1].toLowerCase() as Panel:null);
+   if(personal){setView('dashboard');setPropertyPageId(personal[2]||null);return}
    const propertyRoute=/^dashboard\/property\/([a-z0-9-]+)$/i.exec(hash);
    setPropertyPageId(propertyRoute?.[1]||null);
    if(propertyRoute){
@@ -121,6 +133,7 @@ export default function Makan(){
   const nextId=session?.user.id||null;
   if(accountChanged(identityRef.current,nextId)){
    setDirectoryMatch('');
+   if(!nextId)setSigningInId(null);
    const initialRestore=identityRef.current===undefined;identityRef.current=nextId;loadSequence.current++;if(!initialRestore)workspaceRequests.clear();
    setUser(session?.user||null);setOfficeForm(null);setUserEditor(false);setRemoveUser(null);setConfirmation(null);setTeamAction(false);setTeamOfficeId(null);setWorkspaceView('personal');setRoles([]);setMembers([]);setProfile(null);setLive([]);setLeads([]);setPeople([]);setOffices([]);setAllRoles([]);setAllMembers([]);setLocations([]);setSaved([]);setDataReady(false);setPanel(nextId&&pendingCustomerPanel.current||'overview');if(nextId)pendingCustomerPanel.current=null;setEdit(false);setLeadDetail(null);setNotes([]);
   }else if(event==='USER_UPDATED'){setUser(session?.user||null)}
@@ -132,12 +145,12 @@ export default function Makan(){
      image_urls:i?l.image_urls:['/images/courtyard.jpg','/images/interior.jpg'],
      description:i?'A sunlit apartment with an open living area, warm wood finishes and a furnished kitchen.':'A traditional Damascene house arranged around a private courtyard. The shaded terrace opens onto a stone fountain, with four bedrooms upstairs.',
      title:i?'Sunlit apartment in Mezzeh':'Courtyard house in Al-Malki',city:'دمشق',district:i?'Mezzeh':'Al-Malki'}));
-    setSamples(homes);setSampleSaved(homes.map(l=>l.id));
+    setSamples(homes);setSampleSaved({'demo-customer':homes.map(l=>l.id)});
     setSampleLeads(homes.map((l,i)=>({...demoLeads[0],id:'customer-'+i,listing_id:l.id,status:i?'accepted':'new',customer_user_id:'demo-customer',message:i?'Could I arrange a viewing this Thursday?':'Is the courtyard included in the listed area?'})));
     setDemoRole(role);setDemo(true);setView(location.hash.startsWith('#dashboard/property/')?'dashboard':'home');setPanel('explore');
    }else{
    const fixture=adminPreview();
-   setSamples(fixture.homes);setSampleLeads(fixture.leads);setDemoRole(role);setDemo(true);setView('dashboard');
+   setSamples(fixture.homes);setSampleLeads(fixture.leads);setDemoRole(role);setDemo(true);setView(target||location.hash.startsWith('#dashboard')||location.hash.startsWith('#personal/')?'dashboard':'home');
    setPanel(target&&['listings','leads','offices','people','locations','settings'].includes(target)?target as Panel:'overview');
    }
    setLang(new URLSearchParams(location.search).get('lang')==='ar'?'ar':'en');
@@ -227,13 +240,21 @@ export default function Makan(){
  },[photoViewer,avatarPath,people,leads]);
  useEffect(()=>{if(authReady)void load(false);const refresh=()=>{if(authReady&&document.visibilityState==='visible')void load(false)};window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);return()=>{loadSequence.current++;window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh)}},[authReady,load]);
  const guest=!user&&!demo;
- const customerSite=mobileCustomer||guest||((demo||!!user&&dataReady)&&!staff);
- const panel=(guest&&!(mobileCustomer&&['settings','favorites','leads'].includes(requestedPanel)))||customerSite&&requestedPanel==='overview'?'explore':requestedPanel;
- const workspaceMode=view==='dashboard'&&staff&&(!!user||demo);
+ // Resolve a fresh login once, after memberships load. Restored sessions keep their URL.
+ const pendingSignIn=!!signingInId&&signingInId===user?.id;
+ useEffect(()=>{
+  if(!pendingSignIn||!dataReady)return;
+  setSigningInId(null);
+  const destination=signInDestination(staff,mobileCustomer,!!propertyPageId);
+  if(destination)go(destination);
+ },[pendingSignIn,dataReady,staff,propertyPageId]);
+ const customerSite=mobileCustomer||guest||pendingSignIn||view!=='dashboard'||!!personalPanel||((demo||!!user&&dataReady)&&!staff);
+ const panel=!guest&&personalPanel?personalPanel:(guest&&!(mobileCustomer&&['settings','favorites','leads'].includes(requestedPanel)))||customerSite&&requestedPanel==='overview'?'explore':requestedPanel;
+ const workspaceMode=view==='dashboard'&&!pendingSignIn&&!personalPanel&&staff&&(!!user||demo);
  const customerPage=view==='dashboard'&&customerSite;
  const [reveal,setReveal]=useState(false);
  function showAuth(mode:AuthMode='signin',note=''){setReveal(false);setAuthError('');setAuthNote(note);setAuth(mode)}
- async function handleAuth(e:FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setAuthError('');setAuthNote('');const form=new FormData(e.currentTarget);const email=String(form.get('email')||'');const password=String(form.get('password')||'');try{if(auth==='signin'){const {error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;setAuth(null);setDemo(false);if(!propertyPageId)go('dashboard');notify(t('تم تسجيل الدخول بنجاح','Signed in successfully'))}else if(auth==='signup'){const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:String(form.get('name')||'')},emailRedirectTo:authRedirect(customerAuthOrigin(),'signup')}});if(error)throw error;if(data.session){setAuth(null);setDemo(false)}else setAuthNote(t('تحقق من بريدك الإلكتروني لتأكيد الحساب، ثم سجّل الدخول.','Check your email to confirm your account, then sign in.'))}else if(auth==='confirm'){const {error}=await supabase.auth.resend({type:'signup',email:email.trim(),options:{emailRedirectTo:authRedirect(customerAuthOrigin(),'signup')}});if(error)throw error;setAuthNote(t('إذا كان الحساب يحتاج للتأكيد، فستصلك رسالة جديدة. استخدم أحدث رابط.','If this account needs confirmation, a new email will be sent. Use the newest link.'))}else if(auth==='reset'){const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:authRedirect(customerAuthOrigin(),'recovery')});if(error)throw error;setAuthNote(t('إذا كان الحساب موجوداً، فستصلك رسالة لاستعادة كلمة المرور.','If an account exists, you will receive a password reset email.'))}else{if(!recoveryReady)throw Error(t('افتح رابط الاستعادة من بريدك الإلكتروني أولاً.','Open the recovery link from your email first.'));if(password!==String(form.get('confirm_password')||''))throw Error(t('كلمتا المرور غير متطابقتين.','The passwords do not match.'));const {error}=await supabase.auth.updateUser({password});if(error)throw error;setRecoveryReady(false);setAuth(null);setDemo(false);go('dashboard');notify(t('تم تحديث كلمة المرور بنجاح','Your password has been updated successfully'))}}catch(e){setAuthError(mobileCustomer&&/failed to fetch|networkerror|load failed/i.test((e as Error).message)?['تعذر الاتصال بمكان. حاول مجدداً.','Couldn’t connect to MAKAN. Please try again.']:/rate.limit|too many|after.*seconds/i.test((e as Error).message)?['تم إرسال طلبات كثيرة. انتظر قليلاً ثم حاول مجدداً.','Too many email requests. Please wait before trying again.']:(e as Error).message)}finally{setBusy(false)}}
+ async function handleAuth(e:FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setAuthError('');setAuthNote('');const form=new FormData(e.currentTarget);const email=String(form.get('email')||'');const password=String(form.get('password')||'');try{if(auth==='signin'){const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;setSigningInId(data.user.id);setAuth(null);setDemo(false);notify(t('تم تسجيل الدخول بنجاح','Signed in successfully'))}else if(auth==='signup'){const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:String(form.get('name')||'')},emailRedirectTo:authRedirect(customerAuthOrigin(),'signup')}});if(error)throw error;if(data.session){setAuth(null);setDemo(false)}else setAuthNote(t('تحقق من بريدك الإلكتروني لتأكيد الحساب، ثم سجّل الدخول.','Check your email to confirm your account, then sign in.'))}else if(auth==='confirm'){const {error}=await supabase.auth.resend({type:'signup',email:email.trim(),options:{emailRedirectTo:authRedirect(customerAuthOrigin(),'signup')}});if(error)throw error;setAuthNote(t('إذا كان الحساب يحتاج للتأكيد، فستصلك رسالة جديدة. استخدم أحدث رابط.','If this account needs confirmation, a new email will be sent. Use the newest link.'))}else if(auth==='reset'){const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:authRedirect(customerAuthOrigin(),'recovery')});if(error)throw error;setAuthNote(t('إذا كان الحساب موجوداً، فستصلك رسالة لاستعادة كلمة المرور.','If an account exists, you will receive a password reset email.'))}else{if(!recoveryReady)throw Error(t('افتح رابط الاستعادة من بريدك الإلكتروني أولاً.','Open the recovery link from your email first.'));if(password!==String(form.get('confirm_password')||''))throw Error(t('كلمتا المرور غير متطابقتين.','The passwords do not match.'));const {error}=await supabase.auth.updateUser({password});if(error)throw error;setRecoveryReady(false);setAuth(null);setDemo(false);go('dashboard');notify(t('تم تحديث كلمة المرور بنجاح','Your password has been updated successfully'))}}catch(e){setAuthError(mobileCustomer&&/failed to fetch|networkerror|load failed/i.test((e as Error).message)?['تعذر الاتصال بمكان. حاول مجدداً.','Couldn’t connect to MAKAN. Please try again.']:/rate.limit|too many|after.*seconds/i.test((e as Error).message)?['تم إرسال طلبات كثيرة. انتظر قليلاً ثم حاول مجدداً.','Too many email requests. Please wait before trying again.']:(e as Error).message)}finally{setBusy(false)}}
  async function signOut(){if(mobileCustomer)await forgetPhone().catch(()=>{});const {error}=await supabase.auth.signOut();if(error){notify(error.message);return}setRoles([]);setMembers([]);setProfile(null);setPanel('overview');setDemo(false);go(mobileCustomer?'dashboard':'home')}
  const isAgent=!mobileCustomer&&(demo?demoRole==='agent'||demoRole==='office':roles.includes('agent'));
  const listingAccess=admin||isAgent||officeManager;
@@ -257,7 +278,7 @@ export default function Makan(){
  const workspaceData=listingsForWorkspace(marketplaceData,{userId:demo?(demoRole==='office'?'demo-manager':demoRole==='staff'?'demo-staff':'demo-agent'):user?.id||null,roles:demo?(demoRole==='admin'?['admin']:demoRole==='agent'||demoRole==='office'?['agent']:[]):roles,memberships:demo?(demoRole==='office'?workspaceMemberships.filter(m=>m.user_id==='demo-manager'):[]):workspaceMemberships,mode:effectiveWorkspace}) as Listing[];
  const data=view==='dashboard'?workspaceData:marketplaceData;
  const propertyPage=view==='dashboard'&&!!propertyPageId;
- const selected=propertyPage?marketplaceData.find(listing=>listing.id===propertyPageId)||null:null;
+ const selected=propertyPage?marketplaceData.find(listing=>listing.id===propertyPageId&&(!personalPanel||listing.approval_status==='approved'))||null:null;
  const listingAgentId=selected?.agent_user_id;
  const selectedListingId=selected?.id;
  const selectedListingUpdatedAt=selected?.updated_at;
@@ -300,14 +321,16 @@ export default function Makan(){
   return()=>{current=false};
  },[reviewListingId,reviewListingUpdatedAt,demo,user?.id]);
 
- const currentLeads=demo?(demoRole==='agent'?sampleLeads.filter(l=>l.assigned_agent_user_id==='demo-agent'||l.customer_user_id==='demo-agent'):sampleLeads):leads;const currentPeople=demo?(admin||officeManager?previewPeople:demoPeople):people;const favorites=demo?sampleSaved:saved;
- const inquiryUserId=demo?(demoRole==='customer'?'demo-customer':demoRole==='office'?'demo-manager':demoRole==='staff'?'demo-staff':'demo-agent'):user?.id||null;
+ const currentLeads=demo?(demoRole==='agent'?sampleLeads.filter(l=>l.assigned_agent_user_id==='demo-agent'||l.customer_user_id==='demo-agent'):sampleLeads):leads;const currentPeople=demo?(admin||officeManager?previewPeople:demoPeople):people;
+ const previewAccountId=demoRole==='customer'?'demo-customer':demoRole==='office'?'demo-manager':demoRole==='staff'?'demo-staff':demoRole==='admin'?'demo-admin':'demo-agent';
+ const inquiryUserId=demo?previewAccountId:user?.id||null;
+ const favorites=demo?(sampleSaved[previewAccountId]??[]):saved;
  const inquiryScope={userId:inquiryUserId,admin,active,roles:demo?(isAgent?['agent']:[]):roles,listings:marketplaceData,members:workspaceMemberships,offices:demo?[{id:'demo-office',account_status:'active'}]:offices};
  const canWork=(lead:Lead)=>canWorkInquiry(lead,inquiryScope);
  const receivedInquiries=currentLeads.filter(l=>canWork(l)&&(effectiveWorkspace!=='personal'||admin||l.assigned_agent_user_id===inquiryUserId));
  const inbox=useMobileAlerts(demo?'demo':user?.id||'guest',demo);
- const sentInquiries=currentLeads.filter(l=>l.customer_user_id===inquiryUserId);
- const sentView=!staff||inquiryTab==='sent';
+ const {savedProperties,sentInquiries}:{savedProperties:Listing[];sentInquiries:Lead[]}=personalCollections(inquiryUserId,marketplaceData,favorites,currentLeads);
+ const sentView=customerSite||!staff||inquiryTab==='sent';
  const visibleInquiries=sentView?sentInquiries:receivedInquiries;
  const canEditInquiry=!!leadDetail&&!sentView&&canWork(leadDetail);
  const leadProperty=leadDetail?marketplaceData.find(l=>l.id===leadDetail.listing_id):undefined;
@@ -331,7 +354,6 @@ export default function Makan(){
   : '';
  function openEditor(listing:Listing|null){if(listing?!canEditListing(listing):!admin&&!isAgent)return;setListingFormError('');setListingAgent(listing?.agent_user_id||(admin?'':demo?'demo-agent':user?.id||''));setListingOffice(listing?.office_id||'');setEdit(listing)}
 
- const savedProperties=marketplaceData.filter(l=>l.approval_status==='approved'&&favorites.includes(l.id));
  const [roomFilters,setRoomFilters]=useState({minPrice:'',beds:0,baths:0});
  const mobileFilters={...roomFilters,query,city,purpose,kind,currency,maxPrice,sort};
  const advancedFilterCount=[kind!=='all',currency!=='all',maxPrice,roomFilters.minPrice,roomFilters.beds,roomFilters.baths,sort!=='newest'].filter(Boolean).length;
@@ -343,7 +365,7 @@ export default function Makan(){
  const filtered=(dashboard=false,{query,city,purpose,kind,currency,minPrice,maxPrice,beds,baths,sort}=mobileFilters)=>{let rows=(dashboard?data:(onlySaved||view==='dashboard'&&panel==='favorites')?savedProperties:available).filter(l=>(!query||(l.title+' '+l.city+' '+l.district).toLowerCase().includes(query.toLowerCase()))&&(city==='all'||l.city===city)&&(purpose==='all'||l.purpose===purpose)&&(kind==='all'||l.property_type===kind)&&(currency==='all'||l.currency===currency)&&(!minPrice||l.price>=Number(minPrice))&&(!beds||l.bedrooms>=beds)&&(!baths||l.bathrooms>=baths)&&(!maxPrice||l.price<=Number(maxPrice))&&(!dashboard||status==='all'||l.approval_status===status)&&(!(onlySaved||view==='dashboard'&&panel==='favorites')||favorites.includes(l.id)));if(dashboard&&demo&&demoRole==='agent')rows=rows.filter(l=>l.agent_user_id==='demo-agent');rows.sort((a,b)=>sort==='price-low'?a.price-b.price:sort==='price-high'?b.price-a.price:new Date(b.created_at).getTime()-new Date(a.created_at).getTime());return rows};
  const statusLabel=(s:string)=>({accepted:t('مقبول','Accepted'),pending:t('قيد المراجعة','Pending review'),approved:t('منشور','Published'),rejected:t('مرفوض','Rejected'),draft:t('مسودة','Draft'),suspended:t('موقوف','Suspended'),new:t('جديد','New'),contacted:t('تم التواصل','Contacted'),interested:t('مهتم','Interested'),scheduled_visit:t('موعد معاينة','Viewing scheduled'),closed:t('مغلق','Closed'),lost:t('غير مكتمل','Lost'),available:t('متاح','Available'),sold:t('مباع','Sold'),rented:t('مؤجر','Rented'),unavailable:t('غير متاح','Unavailable')}[s]||s);
  const typeLabel=(s:string)=>({apartment:t('شقة','Apartment'),house:t('بيت','House'),villa:t('فيلا','Villa'),land:t('أرض','Land'),commercial:t('تجاري','Commercial')}[s]||s);
- async function favorite(l:Listing){if(demo){setSampleSaved(v=>v.includes(l.id)?v.filter(id=>id!==l.id):[...v,l.id]);return}if(!user){showAuth('signin',t('سجّل الدخول لحفظ هذا العقار.','Sign in to save this property.'));return}setBusy(true);const {error}=saved.includes(l.id)?await supabase.from('favorites').delete().eq('user_id',user.id).eq('listing_id',l.id):await supabase.from('favorites').insert({user_id:user.id,listing_id:l.id});if(error)notify(error.message);else setSaved(v=>v.includes(l.id)?v.filter(id=>id!==l.id):[...v,l.id]);setBusy(false)}
+ async function favorite(l:Listing){if(demo){setSampleSaved(v=>togglePreviewFavorite(v,previewAccountId,l.id));return}if(!user){showAuth('signin',t('سجّل الدخول لحفظ هذا العقار.','Sign in to save this property.'));return}setBusy(true);const {error}=saved.includes(l.id)?await supabase.from('favorites').delete().eq('user_id',user.id).eq('listing_id',l.id):await supabase.from('favorites').insert({user_id:user.id,listing_id:l.id});if(error)notify(error.message);else setSaved(v=>v.includes(l.id)?v.filter(id=>id!==l.id):[...v,l.id]);setBusy(false)}
  function preview(role='admin'){
   if(mobileCustomer&&role==='customer'){
    setSamples(prev=>prev.map(l=>l.id==='demo-3'?{...l,approval_status:'approved',availability_status:'available'}:l));
@@ -354,6 +376,7 @@ export default function Makan(){
  const [fromHomepage,setFromHomepage]=useState(false);
  function openListing(listing:Listing){
   setFromHomepage(view==='home'&&customerSite);
+  if(staff&&customerSite){showPersonalTab(personalPanel||'explore',listing.id);return}
   setView('dashboard');
   setPropertyPageId(listing.id);
   setMobileNav(false);
@@ -367,6 +390,7 @@ export default function Makan(){
  function returnFromProperty(){
   if(fromHomepage&&customerSite&&!mobileCustomer){setFromHomepage(false);go('home');return}
   setPropertyPageId(null);
+  if(personalPanel){showPersonalTab(propertyBackPanel);return}
   setPanel(propertyBackPanel);
   window.location.hash='dashboard';
   window.scrollTo({top:0,behavior:'instant'});
@@ -401,14 +425,14 @@ export default function Makan(){
  useEffect(()=>{setComposeId(null);setSendError(false)},[propertyPageId,user?.id,demo]);
  async function submitInquiry(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!selected||busy||selected.availability_status!=='available'||selected.approval_status!=='approved')return;
  setSendError(false);
- const f=new FormData(e.currentTarget);if(guest){showAuth('signin',t('سجّل الدخول لإرسال استفسار عن هذا العقار.','Sign in to send an inquiry about this property.'));return}setBusy(true);try{const payload={listing_id:selected.id,customer_user_id:user?.id||'demo-customer',assigned_agent_user_id:selected.agent_user_id,customer_name:String(f.get('name')),customer_phone:String(f.get('phone')),message:String(f.get('message')),status:'new'};if(demo)setSampleLeads(v=>[{...payload,id:crypto.randomUUID(),created_at:new Date().toISOString()},...v]);else{const {error}=await supabase.from('leads').insert(payload);if(error)throw error}setComposeId(null);notify(demo?t('تمت إضافة استفسار تجريبي إلى لوحة العملاء','Demo inquiry added to dashboard leads'):t('وصل استفسارك إلى الوكيل','Your inquiry has been sent to the agent'));if(!demo)await load()}catch{setSendError(true)}finally{setBusy(false)}}
+ const f=new FormData(e.currentTarget);if(guest){showAuth('signin',t('سجّل الدخول لإرسال استفسار عن هذا العقار.','Sign in to send an inquiry about this property.'));return}setBusy(true);try{const payload={listing_id:selected.id,customer_user_id:inquiryUserId||'demo-customer',assigned_agent_user_id:selected.agent_user_id,customer_name:String(f.get('name')),customer_phone:String(f.get('phone')),message:String(f.get('message')),status:'new'};if(demo)setSampleLeads(v=>[{...payload,id:crypto.randomUUID(),created_at:new Date().toISOString()},...v]);else{const {error}=await supabase.from('leads').insert(payload);if(error)throw error}setComposeId(null);notify(demo?t('تمت إضافة استفسار تجريبي إلى لوحة العملاء','Demo inquiry added to dashboard leads'):t('وصل استفسارك إلى الوكيل','Your inquiry has been sent to the agent'));if(!demo)await load()}catch{setSendError(true)}finally{setBusy(false)}}
  const [notesState,setNotesState]=useState("");
  const noteRequest=useRef(0);
  const demoNotes=useRef(new Map<string,typeof notes>());
  async function openLead(l:Lead,sent=sentView){
   const request=++noteRequest.current;
   setLeadDetail(l);setNotes([]);setNotesState("");
-  if(staff)window.scrollTo({top:0,behavior:'instant'});
+  if(workspaceMode)window.scrollTo({top:0,behavior:'instant'});
   if(sent||!canWork(l))return;
   if(demo){setNotes(demoNotes.current.get(l.id)||[]);return}
   setNotesState('loading');
@@ -539,7 +563,7 @@ export default function Makan(){
  }
  const [samplePhotos,setSamplePhotos]=useState<Record<string,string>>({});
  const [sampleCustomer,setSampleCustomer]=useState<Person>({id:'demo-customer',full_name:'Noor Ali',phone:'',account_status:'active',created_at:'2026-10-01'});
- const dashboardPerson=demo?demoRole==='customer'?sampleCustomer:previewPeople.find(u=>u.id===(admin?'demo-admin':inquiryUserId)):profile;
+ const dashboardPerson=demo?demoRole==='customer'?sampleCustomer:previewPeople.find(u=>u.id===previewAccountId):profile;
  const workspacePhoto=demo?samplePhotos[dashboardPerson?.id||'']:profilePhoto;
  async function saveWorkspaceProfile(full_name:string,phone:string){
   if(demo){
@@ -770,6 +794,10 @@ export default function Makan(){
    showAuth('signin',note);
    return;
   }
+  if(staff&&customerSite){
+   applyMobileFilters(defaults);setOnlySaved(false);
+   showPersonalTab(destination);return;
+  }
   if(view!=='dashboard')go('dashboard');
   changePanel(destination);
  }
@@ -882,6 +910,7 @@ export default function Makan(){
  const teamOffices=assignmentOffices.filter(o=>admin||managesOffice(o.id));
  const website=!mobileCustomer&&customerSite;
  const site={
+  workspace:staff?()=>{setLeadDetail(null);setComposeId(null);changePanel('overview');go('dashboard')}:undefined,
   lang,active:view==='home'?'home':customerPage?panel:'',name:guest?'':dashboardPerson?.full_name||user?.email?.split('@')[0]||t('حسابي','Account'),photo:workspacePhoto,
   visit:(dest:'home'|'explore'|'favorites'|'leads'|'settings')=>dest==='home'?go('home'):openCustomerPage(dest),
   language:()=>setLang(lang==='ar'?'en':'ar'),legal:(dest:'privacy'|'terms')=>go(dest)
@@ -1252,7 +1281,7 @@ export default function Makan(){
    amount={mobileCustomer?price(selected,lang):customerPrice(selected)} profile={mobileCustomer?profile:dashboardPerson}
    demo={demo} busy={busy} sendError={sendError} clearError={()=>setSendError(false)} submitInquiry={submitInquiry}/>
  </Modal>}
- {(mobileCustomer||website)&&leadDetail&&<Modal title={t('تفاصيل الاستفسار','Inquiry details')} closeLabel={t('إغلاق','Close')} onClose={()=>{setLeadDetail(null);setNotes([])}}>
+ {(mobileCustomer||website)&&leadDetail&&leadDetail.customer_user_id===inquiryUserId&&<Modal title={t('تفاصيل الاستفسار','Inquiry details')} closeLabel={t('إغلاق','Close')} onClose={()=>{setLeadDetail(null);setNotes([])}}>
   <CustomerInquiry key={leadDetail.id} mobile={mobileCustomer} leadDetail={leadDetail} listing={leadProperty}
    image={safeImage(leadProperty?.image_urls[0])} amount={leadProperty?customerPrice(leadProperty):''}
    lang={lang} profilePhoto={workspacePhoto} statusLabel={statusLabel}

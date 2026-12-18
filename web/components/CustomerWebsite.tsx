@@ -10,7 +10,7 @@ import {defaults} from './MobileFilters';
 
 type Filters=typeof defaults;
 type Tab='home'|'explore'|'favorites'|'leads'|'settings';
-type Site={lang:Language;active:string;visit:(tab:Tab)=>void;name:string;photo?:string|null;language:()=>void;legal:(page:'privacy'|'terms')=>void};
+type Site={workspace?:()=>void;lang:Language;active:string;visit:(tab:Tab)=>void;name:string;photo?:string|null;language:()=>void;legal:(page:'privacy'|'terms')=>void};
 const translate=(lang:Language)=>(ar:string,en:string)=>lang==='ar'?ar:en;
 function links(lang:Language){
  const t=translate(lang);
@@ -22,7 +22,9 @@ export function SiteHeader(p:Site){
  return <header className="cw cw-head" onKeyDown={e=>{if(e.key==='Escape')setMenu(false)}}>
   <div className="cw-bar">
    <button onClick={()=>visit('home')}><img className="cw-logo" src="/makan-logo.svg" alt="MAKAN"/></button>
-   <nav id="customer-navigation" data-open={menu} aria-label={t('التنقل الرئيسي','Main navigation')}>{(['home','explore','favorites','leads'] as const).map(k=><button key={k} aria-current={p.active===k?'page':undefined} onClick={()=>visit(k)}>{tabs[k]}</button>)}</nav>
+   <nav id="customer-navigation" data-open={menu} aria-label={t('التنقل الرئيسي','Main navigation')}>{(['home','explore','favorites','leads'] as const).map(k=><button key={k} aria-current={p.active===k?'page':undefined} onClick={()=>visit(k)}>{tabs[k]}</button>)}
+    {p.workspace&&<button onClick={()=>{setMenu(false);p.workspace?.()}}>{t('مساحة العمل','Workspace')}</button>}
+   </nav>
    <div><button onClick={p.language}><Globe size={19}/>{t('EN','عربي')}</button>
     <button className={'cw-user'+(!p.name?' cw-primary':'')} aria-label={p.name?tabs.settings:t('تسجيل الدخول','Sign in')} aria-current={p.active==='settings'?'page':undefined} onClick={()=>visit('settings')}>
     {p.name?<><span>{p.photo?<img src={p.photo} alt=""/>:p.name.split(' ').slice(0,2).map(v=>v[0]).join('')}</span><bdi>{p.name}</bdi></>:t('تسجيل الدخول','Sign in')}</button>
