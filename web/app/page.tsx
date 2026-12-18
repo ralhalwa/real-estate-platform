@@ -141,12 +141,8 @@ export default function Makan(){
    const params=new URLSearchParams(location.search);
    const role=params.get('preview')!,target=params.get('panel');
    if(role==='customer'){
-    const homes=cloneDemo().slice(0,2).map((l,i):Listing=>({...l,approval_status:'approved',availability_status:'available',
-     image_urls:i?l.image_urls:['/images/courtyard.jpg','/images/interior.jpg'],
-     description:i?'A sunlit apartment with an open living area, warm wood finishes and a furnished kitchen.':'A traditional Damascene house arranged around a private courtyard. The shaded terrace opens onto a stone fountain, with four bedrooms upstairs.',
-     title:i?'Sunlit apartment in Mezzeh':'Courtyard house in Al-Malki',city:'دمشق',district:i?'Mezzeh':'Al-Malki'}));
-    setSamples(homes);setSampleSaved({'demo-customer':homes.map(l=>l.id)});
-    setSampleLeads(homes.map((l,i)=>({...demoLeads[0],id:'customer-'+i,listing_id:l.id,status:i?'accepted':'new',customer_user_id:'demo-customer',message:i?'Could I arrange a viewing this Thursday?':'Is the courtyard included in the listed area?'})));
+    setSamples(cloneDemo());setSampleSaved({'demo-customer':['demo-1','demo-3','demo-4']});
+    setSampleLeads(demoLeads);
     setDemoRole(role);setDemo(true);setView(location.hash.startsWith('#dashboard/property/')?'dashboard':'home');setPanel('explore');
    }else{
    const fixture=adminPreview();
@@ -368,8 +364,8 @@ export default function Makan(){
  async function favorite(l:Listing){if(demo){setSampleSaved(v=>togglePreviewFavorite(v,previewAccountId,l.id));return}if(!user){showAuth('signin',t('سجّل الدخول لحفظ هذا العقار.','Sign in to save this property.'));return}setBusy(true);const {error}=saved.includes(l.id)?await supabase.from('favorites').delete().eq('user_id',user.id).eq('listing_id',l.id):await supabase.from('favorites').insert({user_id:user.id,listing_id:l.id});if(error)notify(error.message);else setSaved(v=>v.includes(l.id)?v.filter(id=>id!==l.id):[...v,l.id]);setBusy(false)}
  function preview(role='admin'){
   if(mobileCustomer&&role==='customer'){
-   setSamples(prev=>prev.map(l=>l.id==='demo-3'?{...l,approval_status:'approved',availability_status:'available'}:l));
-   setSampleLeads(prev=>prev.map(l=>l.id==='demo-lead'?{...l,status:'accepted'}:l.id==='demo-staff-lead'?{...l,status:'scheduled_visit'}:l));
+   setSamples(cloneDemo());setSampleLeads(demoLeads);
+   setSampleSaved({'demo-customer':['demo-1','demo-3','demo-4']});
   }
  setDemo(true);setDemoRole(role);setPanel('overview');setOnlySaved(false);setQuery('');setCity('all');setStatus('all');go('dashboard')}
  function liveMode(){if(propertyPage)go('dashboard');setDemo(false);setPanel('overview');setOnlySaved(false);setQuery('');setStatus('all');void load()}

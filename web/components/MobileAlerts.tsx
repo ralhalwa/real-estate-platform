@@ -1,4 +1,5 @@
 'use client';
+import {demoListings,demoLeads} from '@/lib/model';
 import PhoneAlerts,{usePushInbox} from './PhoneAlerts';
 import LiveAlerts,{useLiveAlerts} from './LiveAlerts';
 import {useState} from 'react';
@@ -59,10 +60,13 @@ export default function MobileAlerts({state,ar,demo,open,preview}:{
    const group=items.filter(a=>(alerts.indexOf(a)<2)===today);
    return group.length>0&&<section key={String(today)}><h3>{today?t('اليوم','Today'):t('سابقاً','Earlier')}</h3>
     {group.map(a=>{
-     const villa=a.id==='demo-3',fresh=unread.includes(a);
+     const id=demoLeads.find(l=>l.id===a.id)?.listing_id??a.id;
+     const home=demoListings.find(h=>h.id===id);
+     if(!home)return null;
+     const fresh=unread.includes(a);
      return <button className="alert-item" key={a.id} onClick={()=>{if(fresh)save([...flags,a.id]);open(a.id)}}>
-      <span className="alert-photo"><img alt="" src={'/images/'+(villa?'courtyard':'interior')+'.jpg'}/><a.icon size={26}/></span>
-      <span><strong>{ar?a.ar:a.en}</strong>{villa?t('فيلا في يعفور','Villa in Yaafour'):t('شقة في أبو رمانة','Apartment in Abu Rummaneh')}<small>{a.time[ar?0:1]}</small></span>
+      <span className="alert-photo"><img alt="" src={home.image_urls[0]}/><a.icon size={26}/></span>
+      <span><strong>{ar?a.ar:a.en}</strong>{home.title}<small>{a.time[ar?0:1]}</small></span>
       {fresh&&<i role="img" aria-label={t('غير مقروء','Unread')}/>}
      </button>
     })}

@@ -1,3 +1,4 @@
+import {sampleHomes} from './sample-homes';
 export type Language = 'ar' | 'en';
 export type Furnishing = 'furnished' | 'partly_furnished' | 'unfurnished';
 export type Listing = {id:string;title:string;description:string;city:string;district:string;purpose:'rent'|'sale';property_type:string;price:number;currency:string;rent_period:string|null;bedrooms:number;bathrooms:number;area_sqm:number;approval_status:'draft'|'pending'|'approved'|'rejected'|'suspended';availability_status:'available'|'sold'|'rented'|'unavailable';agent_user_id:string;office_id:string|null;image_urls:string[];created_at:string;updated_at?:string;published_at?:string|null;furnishing?:Furnishing|null;available_from?:string|null};
@@ -7,13 +8,11 @@ export type Office = {image_path?:string|null;previewImage?:string;id:string;nam
 export type OfficeMember={office_id:string;user_id:string;office_role:string;membership_status:string};
 export type Review={id:string;listing_id:string;reviewer_user_id:string;decision:string;reason:string;created_at:string};
 export const cities=['دمشق','ريف دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','درعا','السويداء','القنيطرة','إدلب','دير الزور','الرقة','الحسكة'];
-export const demoListings:Listing[]=[
-{id:'demo-1',title:'بيت دمشقي بروحٍ جديدة',description:'منزل توضيحي بتفاصيل دافئة وفناء داخلي، يجمع بين طابع البيت الدمشقي وراحة المساحات الحديثة. هذا إعلان تجريبي وليس عرضاً عقارياً حقيقياً.',city:'دمشق',district:'المالكي',purpose:'sale',property_type:'house',price:185000,currency:'USD',rent_period:null,bedrooms:4,bathrooms:3,area_sqm:240,approval_status:'pending',availability_status:'available',agent_user_id:'demo-agent',office_id:'demo-office',image_urls:['/images/courtyard.jpg'],created_at:'2026-10-25T08:00:00Z'},
-{id:'demo-2',title:'مساحة مضيئة لحياة هادئة',description:'شقة تجريبية بمساحات مفتوحة وشرفة وإضاءة طبيعية. الصور تصورية والأسعار للتوضيح فقط.',city:'دمشق',district:'أبو رمانة',purpose:'rent',property_type:'apartment',price:650,currency:'USD',rent_period:'month',bedrooms:3,bathrooms:2,area_sqm:160,furnishing:'furnished',available_from:'2026-11-03',published_at:'2026-10-25T08:00:00Z',updated_at:'2026-10-30T08:00:00Z',approval_status:'approved',availability_status:'available',agent_user_id:'demo-agent',office_id:'demo-office',image_urls:['/images/interior.jpg'],created_at:'2026-10-24T08:00:00Z'},
-{id:'demo-3',title:'فيلا بين الخضرة والضوء',description:'نموذج توضيحي لفيلا عائلية مع حديقة خاصة. هذا العقار غير معروض للبيع فعلياً.',city:'ريف دمشق',district:'يعفور',purpose:'sale',property_type:'villa',price:290000,currency:'USD',rent_period:null,bedrooms:5,bathrooms:4,area_sqm:360,approval_status:'pending',availability_status:'available',agent_user_id:'demo-agent-2',office_id:'demo-office',image_urls:['/images/courtyard.jpg'],created_at:'2026-10-23T08:00:00Z'}];
-export const demoLeads:Lead[]=[{id:'demo-lead',listing_id:'demo-2',customer_user_id:'demo-customer',assigned_agent_user_id:'demo-agent',customer_name:'لينا حسن',customer_phone:'',message:'مرحباً، هل يمكن تحديد موعد لمعاينة الشقة؟',status:'new',created_at:'2026-10-25T09:00:00Z'}];
-demoLeads.push({id:'demo-sent-lead',listing_id:'demo-3',customer_user_id:'demo-agent',assigned_agent_user_id:'demo-agent-2',customer_name:'نور علي · تجريبي',customer_phone:'',message:'هل يمكن ترتيب موعد لمعاينة هذا المنزل؟',status:'new',created_at:'2026-10-25T10:00:00Z'});
+export const demoListings=sampleHomes(Date.now());
+export const demoLeads:Lead[]=[
+ {id:'demo-lead',listing_id:'demo-2',customer_user_id:'demo-customer',assigned_agent_user_id:'demo-agent',customer_name:'Noor Ali',customer_phone:'',message:'Would it be possible to see the terrace on Thursday afternoon?',status:'accepted',created_at:new Date(Date.now()-300000).toISOString()},
+ {id:'demo-sent-lead',listing_id:'demo-3',customer_user_id:'demo-agent',assigned_agent_user_id:'demo-agent-2',customer_name:'Sara Ahmad',customer_phone:'',message:'Is the pool heated, and is there covered parking for two cars?',status:'contacted',created_at:new Date(Date.now()-3600000).toISOString()},
+ {id:'demo-staff-lead',listing_id:'demo-1',customer_user_id:'demo-customer',assigned_agent_user_id:'demo-staff',customer_name:'Noor Ali',customer_phone:'',message:'Could we visit the courtyard house on Saturday morning?',status:'scheduled_visit',created_at:new Date(Date.now()-86400000).toISOString()}
+];
 export function canManage(roles:string[],members:OfficeMember[]){return roles.some(r=>r==='admin'||r==='agent')||members.some(m=>['manager','staff'].includes(m.office_role)&&m.membership_status==='active');}
 export function isSchemaMissing(error:{code?:string}|null){return !!error&&['PGRST205','42P01','PGRST202'].includes(error.code||'');}
-
-demoLeads.push({id:'demo-staff-lead',listing_id:'demo-2',customer_user_id:'demo-customer',assigned_agent_user_id:'demo-staff',customer_name:'لينا حسن',customer_phone:'',message:'أود متابعة موعد المعاينة.',status:'new',created_at:'2026-10-25T11:00:00Z'});
