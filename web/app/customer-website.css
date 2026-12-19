@@ -303,6 +303,21 @@ body:not(.customer-app) .dialog.makan-auth{
  & .cw-count{width:100%;margin-top:auto;padding-top:18px;justify-content:space-around;flex-wrap:wrap}
  & .cw-count button{display:flex;align-items:center;gap:7px;margin:0;min-height:36px}
  & .cw-count strong{color:var(--navy)}
+ & .profile-office-section{
+  width:100%;text-align:start;margin-top:16px;padding:18px 0 0;
+  border-inline-start:0;border-top:1px solid var(--line);
+  & .profile-section-title{margin:0 0 14px;color:var(--navy)}
+  & .profile-section-title>svg{display:none}
+  & .profile-section-title h2{margin:0;font-size:16px;line-height:1.4;font-weight:700;color:inherit}
+  & .profile-office-item{align-items:center;padding:14px 0;border:0}
+  & .profile-office-item:first-child{padding-top:0}
+  & .profile-office-item:last-child{padding-bottom:0}
+  & .profile-office-item+.profile-office-item{border-top:1px solid var(--line)}
+  & .profile-office-icon{flex:none;width:42px;height:42px;border:0;border-radius:12px;background:#f4eee4;color:var(--gold)}
+  & .profile-office-info h3{margin:0;color:var(--navy);font-size:15px;line-height:1.4}
+  & .profile-office-info p{margin:3px 0 0;font-size:13px;line-height:1.5}
+  & .profile-membership-note{flex-basis:100%}
+ }
  & .cw-preferences{display:grid;padding-block:10px}
  & .as-action{margin:0;padding:17px 0;min-height:84px}
  & .as-action strong{font-size:16px}
