@@ -5,7 +5,7 @@ import {supabase} from '@/lib/supabase';
 import {mobileCustomer} from '@/lib/mobile-customer';
 
 type Alert={
- id:string;listing_id:string;lead_id:string|null;created_at:string;is_read:boolean;event:string;
+ agent_name:string|null;id:string;listing_id:string;lead_id:string|null;created_at:string;is_read:boolean;event:string;
  listings:{title:string;image_urls:string[]}|null
 };
 const titles:Record<string,[string,string]>={
@@ -27,7 +27,7 @@ export function useLiveAlerts(owner:string,visible:boolean){
   const request=++seq.current,rows:Alert[]=[];
   for(;;){
    const {data,error}=await supabase.from('notifications')
-    .select('id,listing_id,lead_id,created_at,is_read,event,listings(title,image_urls)')
+    .select('agent_name,id,listing_id,lead_id,created_at,is_read,event,listings(title,image_urls)')
     .eq('user_id',uid).order('created_at',{ascending:false}).order('id',{ascending:false})
     .range(rows.length,rows.length+199).returns<Alert[]>();
    if(request!==seq.current)return;
@@ -52,7 +52,7 @@ export function useLiveAlerts(owner:string,visible:boolean){
  const current=uid&&snapshot?.uid===uid?snapshot:null;
  const rows=current?.rows||[];
  async function mark(id?:string){
-  if(!uid||!rows.length)return true;
+  if(!uid||(!id&&!rows.length))return true;
   let query=supabase.from('notifications').update({is_read:true}).eq('user_id',uid).eq('is_read',false);
   query=id?query.eq('id',id):query.lte('created_at',rows[0].created_at);
   const {error}=await query;
@@ -81,10 +81,10 @@ export default function LiveAlerts({state,tab,ar,open}:{state:ReturnType<typeof 
    const Icon=a.event==='price_drop'?TrendingDown:a.event==='scheduled_visit'?CalendarDays:a.lead_id?MessageCircle:House;
    return <button key={a.id} className="alert-item" disabled={pending} onClick={async()=>{
     busy(true);
-    try{if(a.is_read||await state.mark(a.id))await open(a.lead_id||a.listing_id)}finally{busy(false)}
+    try{if(!a.is_read)void state.mark(a.id);await open(a.lead_id||a.listing_id)}finally{busy(false)}
    }}>
     <span className="alert-photo"><img src={photo?.startsWith('https://')?photo:'/makan-motif.svg'} alt=""/><Icon size={26}/></span>
-    <span><strong>{titles[a.event]?.[ar?0:1]||t('تحديث','Update')}</strong><bdi>{a.listings?.title||t('العقار غير متاح','Property unavailable')}</bdi>
+    <span><strong>{titles[a.event]?.[ar?0:1]||t('تحديث','Update')}</strong>{a.agent_name&&<bdi>{a.agent_name}</bdi>}<bdi>{a.listings?.title||t('العقار غير متاح','Property unavailable')}</bdi>
      <small>{new Date(a.created_at).toLocaleString(locale,{dateStyle:'medium',timeStyle:'short'})}</small></span>
     {!a.is_read&&<i role="img" aria-label={t('غير مقروء','Unread')}/>}
    </button>

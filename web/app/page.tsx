@@ -8,7 +8,7 @@ import InquiryForm from '@/components/InquiryForm';
 import {SiteHeader,SiteFooter,CustomerCatalog,CustomerInquiries} from '@/components/CustomerWebsite';
 import MobileFilters,{defaults} from '@/components/MobileFilters';
 import MobileCollection from "@/components/MobileCollection";
-import {forgetPhone} from "@/components/PhoneAlerts";
+import {forgetPhone,usePushInbox} from "@/components/PhoneAlerts";
 import WorkspaceInquiries from "@/components/WorkspaceInquiries";
 import WorkspaceProperty from "@/components/WorkspaceProperty";
 import WorkspaceProperties,{initialInventory} from "@/components/WorkspaceProperties";
@@ -327,6 +327,28 @@ export default function Makan(){
  const canWork=(lead:Lead)=>canWorkInquiry(lead,inquiryScope);
  const receivedInquiries=currentLeads.filter(l=>canWork(l)&&(effectiveWorkspace!=='personal'||admin||l.assigned_agent_user_id===inquiryUserId));
  const inbox=useMobileAlerts(demo?'demo':user?.id||'guest',demo);
+ async function openAlertTarget(id:string){
+   const snapshot=demo?null:await load();
+   if(!demo&&identityRef.current!==user?.id)return;
+   if(!demo&&!snapshot){inbox.show('inbox');return}
+   const lead=(snapshot?.leads||sentInquiries).find((l:Lead)=>l.id===id&&l.customer_user_id===inquiryUserId);
+   const home=(snapshot?.listings||samples).find((l:Listing)=>l.id===id&&l.approval_status==='approved');
+   inbox.show(null);
+   if(lead)void openLead(lead,true);
+   else if(home)openListing(home);
+   else notify(t('هذا العنصر لم يعد متاحاً','This item is no longer available.'));
+  }
+ usePushInbox(inbox.live.uid,async id=>{
+  const uid=inbox.live.uid;
+  if(!uid||!id){inbox.show('inbox');return}
+  const {data}=await supabase.from('notifications').select('lead_id')
+   .eq('user_id',uid).eq('id',id).maybeSingle();
+  if(identityRef.current!==uid)return;
+  if(!data?.lead_id){inbox.show('inbox');return}
+  void inbox.live.mark(id);
+  await openAlertTarget(data.lead_id);
+ });
+
  const {savedProperties,sentInquiries}:{savedProperties:Listing[];sentInquiries:Lead[]}=personalCollections(inquiryUserId,marketplaceData,favorites,currentLeads);
  const sentView=customerSite||!staff||inquiryTab==='sent';
  const visibleInquiries=sentView?sentInquiries:receivedInquiries;
@@ -1244,16 +1266,7 @@ export default function Makan(){
   listingFormError={listingFormError} setListingFormError={setListingFormError} agentRequiredMessage={agentRequiredMessage} saveListing={saveListing}/>
  </Modal>}
  {mobileCustomer&&inbox.screen&&<Modal title={inbox.screen==='inbox'?t('الإشعارات','Notifications'):t('إعدادات الإشعارات','Alert settings')} closeLabel={t('إغلاق','Close')} onClose={()=>inbox.show(null)}>
-  <MobileAlerts state={inbox} ar={lang==='ar'} demo={demo} preview={()=>preview('customer')} open={async id=>{
-   const snapshot=demo?null:await load();
-   if(!demo&&(!snapshot||identityRef.current!==user?.id))return;
-   const lead=(snapshot?.leads||sentInquiries).find((l:Lead)=>l.id===id&&l.customer_user_id===inquiryUserId);
-   const home=(snapshot?.listings||samples).find((l:Listing)=>l.id===id&&l.approval_status==='approved');
-   inbox.show(null);
-   if(lead)void openLead(lead,true);
-   else if(home)openListing(home);
-   else notify(t('هذا العنصر لم يعد متاحاً','This item is no longer available.'));
-  }}/>
+  <MobileAlerts state={inbox} ar={lang==='ar'} demo={demo} preview={()=>preview('customer')} open={openAlertTarget}/>
  </Modal>}
  {mobileCustomer&&!guest&&personalEdit&&<Modal title={t('البيانات الشخصية','Personal information')}
   closeLabel={t('إغلاق','Close')} onClose={()=>setPersonalEdit(null)}>

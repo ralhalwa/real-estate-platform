@@ -1,6 +1,6 @@
 'use client';
 import {demoListings,demoLeads} from '@/lib/model';
-import PhoneAlerts,{usePushInbox} from './PhoneAlerts';
+import PhoneAlerts from './PhoneAlerts';
 import LiveAlerts,{useLiveAlerts} from './LiveAlerts';
 import {useState} from 'react';
 import {Bell,CalendarDays,CheckCheck,CheckCircle2,ChevronLeft,House,Settings2,TrendingDown} from 'lucide-react';
@@ -14,7 +14,7 @@ export const alerts=[
 export function useMobileAlerts(owner:string,demo:boolean){
  const [screen,show]=useState<'inbox'|'options'|'direct'|null>(null);
  const live=useLiveAlerts(owner,screen==="inbox");
- usePushInbox(!!live.uid,show);
+
  const [cache,set]=useState<Record<string,string[]>>({});
  const key='makan:alerts:v1:'+owner;
  let flags=cache[key];

@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useEffect,useEffectEvent,useState} from 'react';
 import {supabase} from '@/lib/supabase';
 
 const available=()=>typeof window!=='undefined'&&window.isSecureContext&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
@@ -19,18 +19,26 @@ export async function forgetPhone(){
  const sub=await current();
  if(sub)await remove(sub);
 }
-export function usePushInbox(active:boolean,show:(name:'inbox')=>void){
+export function usePushInbox(uid:string|null,open:(id:string|null)=>void){
+ const handle=useEffectEvent(open);
  useEffect(()=>{
-  if(!active||!available())return;
+  if(!uid||!available())return;
+  void navigator.serviceWorker.getRegistration('/').then(reg=>reg?.update()).catch(()=>{});
   const url=new URL(location.href);
   if(url.searchParams.get('inbox')==='1'){
-   show('inbox');url.searchParams.delete('inbox');
+   handle(url.searchParams.get('alert'));
+   url.searchParams.delete('inbox');
+   url.searchParams.delete('alert');
    history.replaceState(history.state,'',url);
   }
-  function receive(e:MessageEvent){if(e.origin===location.origin&&e.data==='makan-inbox')show('inbox')}
+  function receive(e:MessageEvent){
+   if(e.origin!==location.origin)return;
+   if(e.data==='makan-inbox')handle(null);
+   else if(e.data?.type==='makan-inbox')handle(e.data.id);
+  }
   navigator.serviceWorker.addEventListener('message',receive);
   return ()=>navigator.serviceWorker.removeEventListener('message',receive);
- },[active,show]);
+ },[uid]);
 }
 export default function PhoneAlerts({uid,ar,labels}:{uid:string;ar:boolean;labels:string[]}){
  const t=(a:string,b:string)=>ar?a:b;

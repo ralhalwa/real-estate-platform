@@ -53,3 +53,24 @@ test('closed app shows localized alerts without personal details and opens the i
  await work;
  assert.equal(opened,'/?inbox=1');
 });
+
+test('inquiry push names agent and property and routes cold and warm taps by notification ID',async()=>{
+ const handlers={};let shown,opened,message,work;
+ const windows=[];
+ const self={location:{origin:'https://example.com'},addEventListener:(k,f)=>handlers[k]=f,
+  registration:{showNotification:(title,options)=>shown={title,...options}},
+  clients:{matchAll:async()=>windows,openWindow:url=>opened=url}};
+ vm.runInNewContext(await readFile(new URL('../public/makan-push.js',import.meta.url),'utf8'),{self,URL});
+ const waitUntil=p=>work=p;
+ handlers.push({waitUntil,data:{json:()=>({id:'notice',event:{type:'accepted',agent:'Ali',property:'Garden flat'}})}});
+ await work;
+ assert.match(shown.title,/Inquiry accepted/);
+ assert.equal(shown.body,'Ali · Garden flat');
+ const tap=()=>handlers.notificationclick({waitUntil,notification:{tag:shown.tag,close(){}}});
+ tap();await work;
+ assert.equal(opened,'/?inbox=1&alert=notice');
+ windows.push({url:'https://example.com/',focus:async()=>{},postMessage:m=>message=m});
+ tap();await work;
+ assert.equal(message.id,'notice');
+ assert.equal(message.type,'makan-inbox');
+});

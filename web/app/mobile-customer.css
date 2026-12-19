@@ -461,7 +461,7 @@ body.customer-app {
 .customer-app .alert-center h3{font-size:16px;font-weight:800;margin:24px 0 12px}
 .alert-center .alert-item,.alerts-group{width:100%;border-radius:21px;background:white;box-shadow:0 3px 16px #10254208}
 .alert-center .alert-item{padding:16px;gap:15px;margin-bottom:12px;text-align:start;justify-content:start;color:var(--muted);font-weight:500;line-height:1.5}
-.alert-item strong,.alert-item small{display:block}
+.alert-item strong,.alert-item small,.alert-item bdi{display:block;overflow-wrap:anywhere}
 .alert-item strong{font-size:15px;color:var(--app-ink);font-weight:800;margin-bottom:3px}
 .alert-item small{font-size:11px;margin-top:5px}
 .alert-photo{position:relative;flex:none}
