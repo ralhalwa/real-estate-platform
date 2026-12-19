@@ -1,4 +1,7 @@
 'use client';
+import './property-viewer.css';
+import dynamic from 'next/dynamic';
+const PropertyViewer=dynamic(()=>import('./PropertyViewer'),{ssr:false});
 import {useRef,useState} from 'react';
 import {ArrowLeft,MapPin,Pencil,Images,ChevronLeft,ChevronRight,X,Check,History,ImageOff,PauseCircle} from 'lucide-react';
 import type {Listing,Review} from '@/lib/model';
@@ -14,7 +17,8 @@ export default function WorkspaceProperty(p:Props){
  const t=(a:string,b:string)=>ar?a:b;
  const [index,show]=useState(0),[action,choose]=useState(''),[invalid,warn]=useState(false);
  const [failed,fail]=useState(''),[saving,save]=useState(false);
- const viewer=useRef<HTMLDialogElement>(null),confirm=useRef<HTMLDialogElement>(null);
+ const [open,setOpen]=useState(false);
+ const confirm=useRef<HTMLDialogElement>(null);
  const touch=useRef<number|null>(null),note=useRef<HTMLTextAreaElement>(null);
  const i=Math.min(index,images.length-1);
  const move=(step:number)=>show((i+step+images.length)%images.length);
@@ -38,15 +42,15 @@ export default function WorkspaceProperty(p:Props){
    else fail(t('تعذر الحفظ. يرجى المحاولة مجدداً.','Could not save. Please try again.'));
   }finally{save(false)}
  }
- const gallery=(large:boolean)=><div dir="ltr" className={'pd-photo'+(large?' pd-large':'')}
+ const gallery=<div dir="ltr" className="pd-photo"
   onTouchStart={e=>touch.current=e.touches[0].clientX}
   onTouchEnd={e=>{if(touch.current===null)return;const d=e.changedTouches[0].clientX-touch.current;touch.current=null;if(images.length>1&&Math.abs(d)>45)move(d<0?1:-1)}}
   onKeyDown={e=>{if(images.length>1&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();move(e.key==='ArrowLeft'?-1:1)}}}>
-  {images.length?<><button className="pd-image" aria-label={large?t('إغلاق الصورة المكبّرة','Close enlarged photo'):t('تكبير الصورة','Enlarge photo')} onClick={()=>large?viewer.current?.close():viewer.current?.showModal()}><img src={images[i]} alt={l.title}/></button>
+  {images.length?<><button className="pd-image" aria-label={t('تكبير الصورة','Enlarge photo')} onClick={()=>setOpen(true)}><img src={images[i]} alt={l.title}/></button>
   {images.length>1&&<><button className="pd-prev" aria-label={t('الصورة السابقة','Previous photo')} onClick={()=>move(-1)}><ChevronLeft/></button>
   <button className="pd-next" aria-label={t('الصورة التالية','Next photo')} onClick={()=>move(1)}><ChevronRight/></button></>}
   <span className="pd-count" aria-live="polite"><Images size={16}/>{i+1} / {images.length}</span></>:<><ImageOff/>{t('لا توجد صور','No photos')}</>}
-  {large?<button aria-label={close} className="pd-close" onClick={()=>viewer.current?.close()}><X/></button>:<span className="pd-purpose">{l.purpose==='sale'?t('للبيع','For sale'):t('للإيجار','For rent')}</span>}
+  <span className="pd-purpose">{l.purpose==='sale'?t('للبيع','For sale'):t('للإيجار','For rent')}</span>
  </div>;
  const stamp=(s:string)=>new Date(s).toLocaleString(ar?'ar':'en',{dateStyle:'medium',timeStyle:'short'});
  return <div className="pd">
@@ -55,7 +59,7 @@ export default function WorkspaceProperty(p:Props){
  <p><MapPin size={16}/><bdi>{[l.district,l.city].filter(Boolean).join(ar?'، ':', ')}</bdi></p></div>
  {p.canEdit&&<button className="pd-button" disabled={busy} onClick={p.edit}><Pencil size={16}/>{t('تعديل التفاصيل','Edit details')}</button>}</div>
  <div className="pd-layout"><div>
- {gallery(false)}
+ {gallery}
  <div className="pd-card"><div className="pd-line"><b dir="ltr">{l.currency==='USD'?'$':''}{l.price.toLocaleString('en-US')}</b><small>{l.currency}{l.purpose==='rent'&&(l.rent_period==='year'?t(' / سنة',' / year'):t(' / شهر',' / month'))}</small></div>
  <dl>{p.facts}</dl><h2>{t('عن العقار','About this property')}</h2><p className="pd-desc" dir="auto">{l.description}</p></div>
  </div><div>
@@ -73,7 +77,7 @@ export default function WorkspaceProperty(p:Props){
  {p.reviews.map(r=><div key={r.id} className="pd-event"><b>{label(r.decision)}</b><small>{stamp(r.created_at)}</small>{r.reason&&<p dir="auto">{r.reason}</p>}</div>)}
  <div className="pd-event"><b>{t('تم إنشاء الإعلان','Listing created')}</b><small>{stamp(l.created_at)}</small></div></div>}
  </div></div>
- <dialog ref={viewer} aria-label={t('صور العقار','Property photos')} className="pd-viewer">{gallery(true)}</dialog>
+ {open&&<PropertyViewer images={images} title={l.title} arabic={ar} index={i} onChange={show} close={()=>setOpen(false)}/>}
  <dialog ref={confirm} aria-label={review?.[0]||t('تغيير حالة التوفر','Change availability')} className="pd-confirm" onCancel={e=>{if(saving)e.preventDefault()}} onClick={e=>{if(!saving&&e.target===confirm.current)confirm.current.close()}}>
  <div><h2 id="pd-decision" className="pd-line">{review?.[0]||t('تغيير حالة التوفر','Change availability')}<button aria-label={close} disabled={saving} onClick={()=>confirm.current?.close()}><X/></button></h2>
  <strong dir="auto">{l.title}</strong><p>{review?.[1]||t('تغيير حالة العقار من '+label(l.availability_status)+' إلى '+label(action)+'؟','Change this property from '+label(l.availability_status)+' to '+label(action)+'?')}</p>

@@ -1,0 +1,37 @@
+.makan-viewer {
+ --yarl__color_backdrop: #081a30;
+ --yarl__thumbnails_thumbnail_active_border_color: #ddba78;
+ --yarl__thumbnails_thumbnail_border_color: transparent;
+ --yarl__button_filter: none;
+ --yarl__toolbar_padding: max(10px, env(safe-area-inset-top)) 12px 8px;
+ --yarl__thumbnails_container_padding: 12px 12px max(16px, env(safe-area-inset-bottom));
+ direction: ltr;
+}
+.makan-viewer .yarl__button {
+ background: #102848df;
+ border-radius: 50%;
+ margin: 3px;
+ padding: 10px;
+}
+.makan-viewer .yarl__button:hover { color: #efd099 }
+.photo-stage .photo-open {
+ position:absolute;
+ inset:0;
+ width:100%;
+ background:transparent;
+ border:0;
+ cursor:zoom-in;
+ border-radius:inherit;
+}
+.photo-open:focus-visible { outline:3px solid #d6ae62; outline-offset:-4px }
+.photo-open svg {
+ position:absolute;
+ right:14px;
+ top:14px;
+ background:#102848db;
+ color:white;
+ padding:9px;
+ border-radius:50%;
+ box-sizing:content-box;
+}
+.photo-stage .photo-counter {pointer-events:none}
