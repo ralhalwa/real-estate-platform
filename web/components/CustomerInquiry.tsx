@@ -35,6 +35,7 @@ type Props={
 };
 export default function CustomerInquiry({leadDetail,listing,mobile,profilePhoto,image,amount,lang,statusLabel,onOpen}:Props){
  const t=(ar:string,en:string)=>lang==='ar'?ar:en;
+ const reply=leadDetail.demo_reply;
  return <div className={mobile?'customer-inquiry':'customer-inquiry inquiry-surface cw-sent'}>
   {mobile?<InquiryProperty listing={listing} lang={lang} onOpen={onOpen}/>:
    listing?<InquirySummary selected={listing} lang={lang} image={image} amount={amount}/>:
@@ -42,11 +43,16 @@ export default function CustomerInquiry({leadDetail,listing,mobile,profilePhoto,
    <section className="sent-message">
     <header>
      <h3>{t('رسالتك','Your message')}</h3>
-     <span data-status={leadDetail.status} data-closed={['closed','lost','rejected'].includes(leadDetail.status)}>{inquiryStatus(leadDetail.status,lang,statusLabel)}</span>
+     <span data-status={leadDetail.status} data-closed={['closed','lost','rejected'].includes(leadDetail.status)}>{inquiryStatus(reply&&leadDetail.status==='new'?'contacted':leadDetail.status,lang,statusLabel)}</span>
     </header>
     <time dateTime={leadDetail.created_at}><Clock3 size={14}/>{new Intl.DateTimeFormat(lang==='ar'?'ar-SY':'en-GB',{dateStyle:'medium',timeStyle:'short'}).format(new Date(leadDetail.created_at))}</time>
     <p dir="auto">{leadDetail.message}</p>
    </section>
+   {reply&&<section className="sent-message demo-reply">
+    <header><h3 dir="auto">{reply.agent}</h3><span>{t('رد تجريبي','Demo reply')}</span></header>
+    <time dateTime={reply.created_at}><Clock3 size={14}/>{new Intl.DateTimeFormat(lang==='ar'?'ar-SY':'en-GB',{dateStyle:'medium',timeStyle:'short'}).format(new Date(reply.created_at))}</time>
+    <p dir="auto">{reply.message}</p>
+   </section>}
    <section className="sent-contact">
     <h3>{t('بيانات التواصل المرسلة','Contact details shared')}</h3>
     <div>

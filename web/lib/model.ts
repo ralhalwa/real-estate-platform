@@ -2,7 +2,7 @@ import {sampleHomes} from './sample-homes';
 export type Language = 'ar' | 'en';
 export type Furnishing = 'furnished' | 'partly_furnished' | 'unfurnished';
 export type Listing = {id:string;title:string;description:string;city:string;district:string;purpose:'rent'|'sale';property_type:string;price:number;currency:string;rent_period:string|null;bedrooms:number;bathrooms:number;area_sqm:number;approval_status:'draft'|'pending'|'approved'|'rejected'|'suspended';availability_status:'available'|'sold'|'rented'|'unavailable';agent_user_id:string;office_id:string|null;image_urls:string[];created_at:string;updated_at?:string;published_at?:string|null;furnishing?:Furnishing|null;available_from?:string|null};
-export type Lead = {id:string;listing_id:string;customer_user_id:string;assigned_agent_user_id:string;customer_name:string;customer_phone:string;message:string;status:string;created_at:string};
+export type Lead = {demo_reply?:{agent:string;message:string;created_at:string}|null;id:string;listing_id:string;customer_user_id:string;assigned_agent_user_id:string;customer_name:string;customer_phone:string;message:string;status:string;created_at:string};
 export type Person = {id:string;full_name:string;phone:string;account_status:string;created_at:string;archived_at?:string|null;avatar_path?:string|null};
 export type Office = {image_path?:string|null;previewImage?:string;id:string;name:string;verification_status:string;account_status:string};
 export type OfficeMember={office_id:string;user_id:string;office_role:string;membership_status:string};

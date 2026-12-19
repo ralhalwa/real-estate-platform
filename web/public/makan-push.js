@@ -1,4 +1,5 @@
 const labels={
+ demo_reply:['Demo reply from your agent','رد تجريبي من الوكيل'],
  accepted:['Inquiry accepted','تم قبول استفسارك'],rejected:['Inquiry declined','تم رفض استفسارك'],
  scheduled_visit:['Viewing scheduled','تم تحديد موعد المعاينة'],closed:['Inquiry closed','تم إغلاق الاستفسار'],
  available:['A saved property is available again','عقار محفوظ متاح من جديد'],

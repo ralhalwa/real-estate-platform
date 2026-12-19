@@ -9,6 +9,7 @@ type Alert={
  listings:{title:string;image_urls:string[]}|null
 };
 const titles:Record<string,[string,string]>={
+ demo_reply:['رد تجريبي من الوكيل','Demo reply from your agent'],
  accepted:['تم قبول استفسارك','Inquiry accepted'],rejected:['تم رفض استفسارك','Inquiry declined'],
  new:['استفسار جديد','New inquiry'],contacted:['تم التواصل','Agent made contact'],
  interested:['تم تسجيل الاهتمام','Interest recorded'],scheduled_visit:['تم تحديد موعد المعاينة','Viewing scheduled'],

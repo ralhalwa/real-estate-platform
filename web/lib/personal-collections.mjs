@@ -5,7 +5,8 @@ export function personalCollections(userId, listings, favoriteIds, leads) {
  const saved = new Set(favoriteIds);
  return {
   savedProperties: listings.filter(home => home.approval_status === 'approved' && saved.has(home.id)),
-  sentInquiries: leads.filter(lead => lead.customer_user_id === userId),
+  sentInquiries: leads.filter(lead => lead.customer_user_id === userId)
+   .map(lead => lead.demo_reply && lead.status === 'new' ? {...lead,status:'contacted'} : lead),
  };
 }
 

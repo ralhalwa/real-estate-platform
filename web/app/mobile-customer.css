@@ -482,3 +482,5 @@ body.customer-app {
 [dir=rtl] .alerts-back svg{transform:scaleX(-1)}
 .customer-app:not(:has(.customer-app-header)) .demo-banner{padding-block-start:calc(10px + env(safe-area-inset-top))}
 .customer-app .sent-contact strong{display:block;margin-block-end:4px}
+.customer-inquiry .sent-message.demo-reply p{background:#f3eee4;color:#102542}
+.customer-inquiry .sent-message.demo-reply header span{background:#f3eee4;color:#79561c}

@@ -158,7 +158,7 @@ export function CustomerInquiries({lang,leads,homes,status,open,image,recent=fal
  const h=listings.get(l.listing_id),src=h&&image(h.image_urls[0]);
  return <button key={l.id} className="cw-inquiry" onClick={()=>open(l)}>
  {src?<img src={src} alt=""/>:<House/>}
- <span><strong dir="auto">{h?.title||t('استفسار عن عقار','Property inquiry')}</strong><small>{h&&[h.district,names.label(h.city)].join(' · ')}</small><span dir="auto">{l.message}</span></span>
+ <span><strong dir="auto">{h?.title||t('استفسار عن عقار','Property inquiry')}</strong><small>{h&&[h.district,names.label(h.city)].join(' · ')}</small><span dir="auto">{l.demo_reply ? t('رد تجريبي من ','Demo reply from ')+l.demo_reply.agent : l.message}</span></span>
  <span><b data-status={l.status}>{inquiryStatus(l.status,lang,status)}</b><time>{new Date(l.created_at).toLocaleDateString(lang,{dateStyle:'medium'})}</time></span><ChevronRight/></button>
  })}
  {!rows.length&&<div className="cw-empty">{leads.length?t('لا توجد نتائج','No matching inquiries'):<button onClick={explore}>{t('لا توجد استفسارات، استكشف العقارات','No inquiries yet. Explore homes')}</button>}</div>}

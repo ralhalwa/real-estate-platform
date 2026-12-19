@@ -42,7 +42,7 @@ export default function MobileCollection({saved,guest,lang,homes,messages,listin
             <time dateTime={lead.created_at}>{new Intl.DateTimeFormat(lang==='ar'?'ar-SY':'en-GB',{day:'numeric',month:'short'}).format(new Date(lead.created_at))}</time>
           </span>
           <strong dir="auto">{home?.title||t('استفسار عن عقار','Property inquiry')}</strong>
-          <span dir="auto">{lead.message}</span>
+          <span dir="auto">{lead.demo_reply ? t('رد تجريبي من ','Demo reply from ')+lead.demo_reply.agent : lead.message}</span>
         </span>
         <ChevronRight size={17}/>
       </button>

@@ -24,3 +24,10 @@ test('removing a preview favorite leaves another account’s copy intact',()=>{
 test('signed-out viewers have no personal records',()=>{
  assert.deepEqual(personalCollections(null,homes,accounts,leads),{savedProperties:[],sentInquiries:[]});
 });
+
+test('a demo response clears awaiting reply only in the sender view',()=>{
+ const lead={customer_user_id:'customer',status:'new',demo_reply:{agent:'Agent'}};
+ assert.equal(personalCollections('customer',[],[],[lead]).sentInquiries[0].status,'contacted');
+ assert.equal(lead.status,'new');
+ assert.deepEqual(personalCollections('other',[],[],[lead]).sentInquiries,[]);
+});
