@@ -66,3 +66,10 @@
 .of-picker button+button{border:none;color:#a03c32;background:none}
 .of-picker small{display:block;color:#617084;font-size:12px;font-weight:500;margin-top:6px}
 @media(max-width:480px){.of-picker>div{padding:10px;gap:9px}.of-picker>div>span{width:50px;height:50px}.of-picker button{padding:6px}.of-picker small{font-size:11px}}
+.of-office-actions{display:flex;flex-wrap:wrap;gap:10px}
+.ao .of-logo img,.of-picker img{object-fit:contain;background:white}
+.ao .of-person .ao-avatar[data-position]{background:var(--position-bg);color:var(--position-ink)}
+.of-person [data-position="manager"]{--position-bg:#eee8f6;--position-ink:#69458a}
+.of-person [data-position="agent"]{--position-bg:#e6eef8;--position-ink:#345f8a}
+.of-person [data-position="staff"]{--position-bg:#e1f0ed;--position-ink:#306b65}
+.of-person .ao-avatar[data-position]:has(img){box-shadow:0 0 0 2px var(--position-ink)}

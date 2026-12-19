@@ -20,7 +20,7 @@ export function OfficeImage({office}:{office:Office}){
  return <span className="ao-avatar of-logo">{src?<img alt="" src={src}/>:<Landmark size={20}/>}</span>
 }
 
-export function OfficeImagePicker({ar,busy}:{ar:boolean;busy:boolean}){
+export function OfficeImagePicker({ar,busy,required=false}:{ar:boolean;busy:boolean;required?:boolean}){
  const file=useRef<HTMLInputElement>(null);
  const [image,setImage]=useState(''),[error,fail]=useState('');
  const t=(a:string,b:string)=>ar?a:b;
@@ -35,7 +35,7 @@ export function OfficeImagePicker({ar,busy}:{ar:boolean;busy:boolean}){
   fail('');setImage(URL.createObjectURL(item))
  }
  return <div className="of-picker">
- <span>{t('صورة المكتب (اختيارية)','Office image (optional)')}</span>
+ <span>{required?t('شعار المكتب أو صورته','Office logo or image'):t('شعار المكتب أو صورته (اختياري)','Office logo or image (optional)')}</span>
  <input hidden ref={file} name="office_image" type="file" accept="image/jpeg,image/png,image/webp" onChange={choose}/>
  <div><span>{image?<img alt={t('معاينة الصورة','Office image preview')} src={image} onError={()=>{clear();fail(t('تعذّر قراءة الصورة','Unable to read this image.'))}}/>:<ImagePlus size={25}/>}</span>
  <div><button type="button" disabled={busy} onClick={()=>file.current?.click()}>{image?t('استبدال الصورة','Replace image'):t('اختيار صورة','Choose image')}</button>

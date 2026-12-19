@@ -2,13 +2,13 @@
 import {WorkspaceAction} from './WorkspaceAction';
 import {OfficeImage} from './OfficeImage';
 import {useState} from 'react';
-import {ArrowLeft,Building2,CheckCircle2,ChevronRight,Landmark,Link2,Pencil,Plus,Search,ShieldCheck,UserMinus,Users} from 'lucide-react';
+import {ArrowLeft,Building2,CheckCircle2,ChevronRight,ImagePlus,Landmark,Link2,Pencil,Plus,Search,ShieldCheck,UserMinus,Users} from 'lucide-react';
 import type {Office,OfficeMember,Person,Listing} from '@/lib/model';
 
 type Props={directory:boolean;
  ar:boolean;offices:Office[];members:OfficeMember[];people:Person[];homes:Listing[];
  photos:Record<string,string>;busy:boolean;userId?:string;selected:string;select:(id:string)=>void;
- create:()=>void;link:(office:string)=>void;verify:(office:Office)=>void;
+ logo:(office:Office)=>void;create:()=>void;link:(office:string)=>void;verify:(office:Office)=>void;
  edit:(person:Person|null,office:string)=>void;remove:(person:Person,office:string)=>void;
 };
 export default function WorkspaceOffices(p:Props){
@@ -40,7 +40,9 @@ export default function WorkspaceOffices(p:Props){
  return <div className="pd of">
  {office?<><button className="pd-back" onClick={()=>select('')}><ArrowLeft size={16}/>{t('العودة إلى المكاتب','Back to offices')}</button>
  <div className="pd-heading"><div className="of-identity"><OfficeImage key={office.id} office={office}/><div><div className="pd-name"><h1 dir="auto">{office.name}</h1>{badge(office)}</div><p><Landmark size={16}/>{t('تفاصيل المكتب','Office details')}</p></div></div>
- {p.directory&&<button className="pd-button" disabled={busy} onClick={()=>p.verify(office)}><ShieldCheck size={17}/>{verified(office)?t('إلغاء التوثيق','Remove verification'):t('توثيق المكتب','Verify office')}</button>}</div>
+ {p.directory&&<div className="of-office-actions">
+ <button type="button" className="pd-button" disabled={busy} onClick={()=>p.logo(office)}><ImagePlus size={17}/>{office.image_path||office.previewImage?t('تغيير الشعار','Change logo'):t('إضافة شعار','Add logo')}</button>
+ <button className="pd-button" disabled={busy} onClick={()=>p.verify(office)}><ShieldCheck size={17}/>{verified(office)?t('إلغاء التوثيق','Remove verification'):t('توثيق المكتب','Verify office')}</button></div>}</div>
  <div className="of-stats">
  <div><Users/><span>{t('الأعضاء النشطون','Active members')}<strong>{active.get(office.id)||0}</strong></span></div>
  <div><Building2/><span>{properties}<strong>{counts.get(office.id)||0}</strong></span></div>
@@ -67,7 +69,7 @@ export default function WorkspaceOffices(p:Props){
  {rows.map(m=>{
  const person=names.get(m.user_id),name=person?.full_name||t('عضو مسجل','Registered member'),photo=p.photos[m.user_id],on=m.membership_status==='active';
  return <div className="of-row" key={m.office_id+'/'+m.user_id}>
- <span className="of-person"><span className="ao-avatar">{photo?<img src={photo} alt=""/>:name.split(' ').slice(0,2).map(s=>s[0]).join('').toUpperCase()}</span><span><strong dir="auto">{name}</strong>{person?.phone&&<small dir="ltr">{person.phone}</small>}</span></span>
+ <span className="of-person"><span className="ao-avatar" data-position={m.office_role}>{photo?<img src={photo} alt=""/>:name.split(' ').slice(0,2).map(s=>s[0]).join('').toUpperCase()}</span><span><strong dir="auto">{name}</strong>{person?.phone&&<small dir="ltr">{person.phone}</small>}</span></span>
  <button className="of-office" onClick={()=>select(m.office_id)}>{directory.get(m.office_id)?.name}</button>
  <span>{roles[m.office_role]||m.office_role}</span><span>{assigned.get(m.office_id+'/'+m.user_id)||0}<small>{properties}</small></span>{state(on)}
  <span className="of-icons">{(p.directory||m.office_role!=='manager')&&<><button disabled={!person||busy} aria-label={t('تعديل العضو ','Edit member ')+name} onClick={()=>person&&p.edit(person,m.office_id)}><Pencil size={16}/></button>

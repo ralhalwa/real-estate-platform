@@ -21,7 +21,7 @@ create function storage.foldername(text) returns text[] language sql immutable a
 grant usage on schema storage to authenticated;grant insert,select,delete on storage.objects to authenticated;
 `);await db.exec(await readFile(new URL('../supabase/001_initial.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/003_office_staff.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/004_user_management.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/005_saved_property_history.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/006_office_manager_reviews.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/007_workspace_only_listings.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/008_listing_details.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/009_profile_photos.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/010_workspace_profile_photos.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/011_listing_agent_profiles.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/012_guest_property_browsing.sql',import.meta.url),'utf8'));
 await db.exec('create publication supabase_realtime');
-for(const name of ['013_customer_notifications','014_approved_price_alerts','016_office_images','017_bilingual_governorates','018_location_management']){
+for(const name of ['013_customer_notifications','014_approved_price_alerts','016_office_images','017_bilingual_governorates','018_location_management','020_replace_office_logo']){
  await db.exec(await readFile(new URL('../supabase/'+name+'.sql',import.meta.url),'utf8'));
 }
 for(const [name,id] of Object.entries(ids))await db.query('insert into auth.users(id,email) values($1,$2)',[id,name+'@example.com']);await db.exec(`insert into public.user_roles values('${ids.admin}','admin'),('${ids.agent}','agent')`)});
@@ -187,6 +187,13 @@ test('office image uploads are administrator-only and cannot be removed while li
  assert.equal((await as('authenticated',ids.customer,"select name from storage.objects where bucket_id='office-images'")).rows.length,0);
  assert.equal((await as('authenticated',ids.admin,"delete from storage.objects where bucket_id='office-images' returning name")).rows.length,0);
  assert.equal((await as('authenticated',ids.admin,"select name from storage.objects where bucket_id='office-images'")).rows.length,1);
+ const replacement=id+'/logo-'+crypto.randomUUID();
+ const replaceUpload=upload.replace(id+'/logo',replacement);
+ await assert.rejects(as('authenticated',ids.stranger,replaceUpload));
+ await as('authenticated',ids.admin,replaceUpload);
+ await as('authenticated',ids.admin,`update public.offices set image_path='${replacement}' where id='${id}'`);
+ const removed=await as('authenticated',ids.admin,"delete from storage.objects where bucket_id='office-images' returning name");
+ assert.deepEqual(removed.rows,[{name:id+'/logo'}]);
 });
 
 test('all seeded governorates are bilingual and new ones require both names',async()=>{

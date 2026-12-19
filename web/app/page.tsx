@@ -271,7 +271,7 @@ export default function Makan(){
   {id:'demo-inactive',full_name:'Nadia Abbas',phone:'',account_status:'suspended',created_at:'2026-09-18T09:00:00Z'},...['Noor Ali','Reem Hassan','Kareem Saleh'].map((full_name,i)=>({
   id:['demo-manager','demo-staff','demo-available'][i],full_name,phone:'',account_status:'active',created_at:'2026-10-25T08:00:00Z'
  }))]);
- const [officeForm,setOfficeForm]=useState<'new'|'link'|null>(null);
+ const [officeForm,setOfficeForm]=useState<'new'|'link'|Office|null>(null);
  const workspaceMemberships:OfficeMember[]=demo?previewMembers:members;
  const workspaceData=listingsForWorkspace(marketplaceData,{userId:demo?(demoRole==='office'?'demo-manager':demoRole==='staff'?'demo-staff':'demo-agent'):user?.id||null,roles:demo?(demoRole==='admin'?['admin']:demoRole==='agent'||demoRole==='office'?['agent']:[]):roles,memberships:demo?(demoRole==='office'?workspaceMemberships.filter(m=>m.user_id==='demo-manager'):[]):workspaceMemberships,mode:effectiveWorkspace}) as Listing[];
  const data=view==='dashboard'?workspaceData:marketplaceData;
@@ -632,34 +632,39 @@ export default function Makan(){
  function previewMembership(member:OfficeMember){
   setPreviewMembers(rows=>[...rows.filter(m=>m.user_id!==member.user_id||m.office_id!==member.office_id),member]);
  }
- async function createAdminOffice(e:FormEvent<HTMLFormElement>){
+ async function saveAdminOffice(e:FormEvent<HTMLFormElement>){
   e.preventDefault();
   const fields=new FormData(e.currentTarget);
   const name=String(fields.get('name')).trim();
   const file=fields.get('office_image');
   const image=file instanceof File&&file.size?file:null;
-  const id=crypto.randomUUID();
-  if(name.length<2){setUserActionError(t('أدخل اسم المكتب','Enter an office name'));return}
+  const existing=officeForm&&typeof officeForm==='object'?officeForm:null;
+  const id=existing?.id||crypto.randomUUID();
+  if(existing&&!image){setUserActionError(t('اختر صورة للمكتب','Choose an office image'));return}
+  if(!existing&&name.length<2){setUserActionError(t('أدخل اسم المكتب','Enter an office name'));return}
   setBusy(true);
   try{
    if(demo){
     const previewImage=image?await new Promise<string>((resolve,reject)=>{
      const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('Image unavailable'));reader.readAsDataURL(image)
     }):undefined;
-    setPreviewOffices(rows=>[...rows,{id,name,previewImage,verification_status:'pending',account_status:'active'}]);
+    setPreviewOffices(rows=>existing?rows.map(o=>o.id===id?{...o,previewImage}:o):[...rows,{id,name,previewImage,verification_status:'pending',account_status:'active'}]);
    }
    else{
     const bucket=supabase.storage.from('office-images');
-    const path=id+'/logo';
+    const path=id+'/logo'+(existing?'-'+crypto.randomUUID():'');
     if(image){
      const {error}=await bucket.upload(path,image,{contentType:image.type});
      if(error)throw error;
     }
-    const {error}=await supabase.from('offices').insert({id,name,verification_status:'pending',...(image?{image_path:path}:{})});
+    const {error}=existing
+     ?await supabase.from('offices').update({image_path:path}).eq('id',id).select('id').single()
+     :await supabase.from('offices').insert({id,name,verification_status:'pending',...(image?{image_path:path}:{})});
     if(error){if(image)await bucket.remove([path]);throw error}
+    if(existing?.image_path)await bucket.remove([existing.image_path]);
     await load();
    }
-   setOfficeForm(null);setDirectoryMatch('');notify(t('تم إنشاء المكتب','Office created'));
+   setOfficeForm(null);if(!existing)setDirectoryMatch('');notify(existing?t('تم تحديث صورة المكتب','Office image updated'):t('تم إنشاء المكتب','Office created'));
   }catch(e){setUserActionError((e as Error).message)}finally{setBusy(false)}
  }
  async function saveUserAccount(e:FormEvent<HTMLFormElement>){e.preventDefault();if(userEditor===false)return;const f=new FormData(e.currentTarget);
@@ -1031,7 +1036,7 @@ export default function Makan(){
     onRole={requestRoleChange} onStatus={requestAccountStatus}/>
    :panel==='offices'&&dashboardAccess.teams?<WorkspaceOffices directory={dashboardAccess.directory} ar={lang==='ar'} offices={teamOffices} members={demo?previewMembers:allMembers}
    people={demo?previewPeople:currentPeople} homes={marketplaceData} photos={photoUrls||{}} busy={busy} userId={dashboardPerson?.id}
-   selected={directoryMatch} select={setDirectoryMatch} verify={requestOfficeVerification}
+   selected={directoryMatch} select={setDirectoryMatch} logo={o=>{setUserActionError('');setOfficeForm(o)}} verify={requestOfficeVerification}
    create={()=>{setUserActionError('');setOfficeForm('new')}}
    link={id=>{setUserActionError('');setTeamOfficeId(id||null);setOfficeForm('link')}}
    edit={(person,id)=>{setTeamAction(true);setTeamOfficeId(id||null);setUserActionError('');setUserEditor(person)}}
@@ -1167,9 +1172,9 @@ export default function Makan(){
   {mobileTabs.map(({destination,label,icon:Icon})=><button key={destination} aria-current={view==='dashboard'&&panel===destination?'page':undefined} onClick={()=>openCustomerPage(destination)}><span><Icon size={21}/></span>{label}</button>)}
  </nav>}
  {website?<SiteFooter {...site}/>:!mobileCustomer&&!workspaceMode&&<footer className="footer makan-footer"><div className="container footer-top"><button className="brand-link" onClick={()=>go('home')}><MakanLogo/></button><div><button onClick={()=>go('privacy')}>{t('الخصوصية','Privacy')}</button><button onClick={()=>go('terms')}>{t('الشروط','Terms')}</button>{customerSite?<button onClick={()=>openCustomerPage('explore')}>{t('ابحث عن عقار','Find a home')}</button>:<button onClick={()=>go('dashboard')}>{t('مساحة الأعمال','Workspace')}</button>}</div></div><div className="container footer-bottom"><span>© {new Date().getFullYear()} {t('مكان للحلول العقارية','MAKAN. Every beginning has a place.')}</span></div></footer>}
- {admin&&officeForm&&<Modal title={officeForm==='new'?t('إضافة مكتب جديد','Create an office'):t('ربط حساب مسجل','Add existing account')} closeLabel={t('إغلاق','Close')} onClose={()=>{if(!busy)setOfficeForm(null)}}>
- <form className="user-editor-form" onSubmit={officeForm==='new'?createAdminOffice:addMember}>
- {officeForm==='new'?<><p>{t('يمكنك توثيق المكتب بعد إنشائه.','New offices start unverified. You can verify the office from its details page.')}</p>
+ {admin&&officeForm&&<Modal title={typeof officeForm==='object'?officeForm.name:officeForm==='new'?t('إضافة مكتب جديد','Create an office'):t('ربط حساب مسجل','Add existing account')} closeLabel={t('إغلاق','Close')} onClose={()=>{if(!busy)setOfficeForm(null)}}>
+ <form className="user-editor-form" onSubmit={officeForm==='link'?addMember:saveAdminOffice}>
+ {typeof officeForm==='object'?<OfficeImagePicker required ar={lang==='ar'} busy={busy}/>:officeForm==='new'?<><p>{t('يمكنك توثيق المكتب بعد إنشائه.','New offices start unverified. You can verify the office from its details page.')}</p>
  <label>{t('اسم المكتب','Office name')}<input autoFocus required name="name" minLength={2} maxLength={160} placeholder={t('اسم المكتب العقاري','Real estate office name')}/></label>
  <OfficeImagePicker ar={lang==='ar'} busy={busy}/></>:<>
  <label>{t('المكتب','Office')}<select required name="office_id" defaultValue={teamOfficeId||''}><option value="">{t('اختر مكتباً','Select office')}</option>{assignmentOffices.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>
@@ -1178,7 +1183,7 @@ export default function Makan(){
  <p>{t('يؤدي هذا إلى إضافة العضوية أو تحديثها. لا تمنح العضوية صلاحية وكيل.','This adds or updates membership. Agent access is managed separately in Users.')}</p></>}
  {userActionError&&<p role="alert">{userActionError}</p>}
  <div className="workspace-confirmation-actions"><button className="button" type="button" disabled={busy} onClick={()=>setOfficeForm(null)}>{t('إلغاء','Cancel')}</button>
- <button className="button solid" disabled={busy}>{officeForm==='new'?t('إنشاء المكتب','Create office'):t('متابعة','Continue')}</button></div></form></Modal>}
+ <button className="button solid" disabled={busy}>{typeof officeForm==='object'?t('حفظ الصورة','Save image'):officeForm==='new'?t('إنشاء المكتب','Create office'):t('متابعة','Continue')}</button></div></form></Modal>}
  {userEditor!==false&&<Modal closeLabel={t('إغلاق','Close')} title={teamAction?(userEditor?(panel==='people'?(teamOfficeId?t('تعديل العضوية','Edit membership'):t('إضافة عضوية','Add membership')):t('تعديل عضو الفريق','Edit team member')):t('إضافة عضو للفريق','Add team member')):userEditor?t('تعديل المستخدم','Edit user'):t('إضافة مستخدم','New user')} onClose={()=>setUserEditor(false)}>{userActionError&&<p className="form-error user-action-error" role="alert">{userActionError}</p>}<UserEditor preview={demo} teamMode={teamAction} officeId={teamOfficeId} key={(userEditor?.id||'new')+(teamOfficeId||'')} person={userEditor} offices={userEditor&&teamAction&&!teamOfficeId&&panel==='people'?assignmentOffices.filter(o=>!assignmentMembers.some(m=>m.office_id===o.id&&m.user_id===userEditor.id)):teamOffices} members={demo?workspaceMemberships:allMembers} admin={admin} lang={lang} busy={busy} onSave={saveUserAccount}/></Modal>}
  {confirmation&&<Modal title={confirmation.title} closeLabel={t('إغلاق','Close')} onClose={()=>setConfirmation(null)}>
   <div className="workspace-confirmation">
