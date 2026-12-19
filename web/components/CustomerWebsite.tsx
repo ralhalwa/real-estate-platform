@@ -1,8 +1,8 @@
 'use client';
+import {useLocationNames} from './LocationNames';
 import {useState,useRef,type ReactNode} from 'react';
 import {ArrowRight,Bath,BedDouble,ChevronDown,ChevronRight,Globe,ArrowLeft,ArrowUpRight,House,KeyRound,MapPin,Maximize,Menu,Search,SlidersHorizontal,Wallet,X} from 'lucide-react';
-import {cities,type Listing,type Lead,type Language} from '@/lib/model';
-import {englishName} from '@/lib/governorates';
+import {type Listing,type Lead,type Language} from '@/lib/model';
 import {inquiryStatus} from './CustomerInquiry';
 import {PropertyLocation,SaveProperty} from './CustomerProperty';
 import {CustomerHeading,CustomerDialogHeading} from './CustomerUi';
@@ -79,14 +79,15 @@ type Browse={lang:Language;filters:Filters;apply:(f:Filters)=>void;typeLabel:(s:
 function PropertySearch({lang,filters,apply:submit,typeLabel,locations,home,showResults}:Browse&{home:boolean;showResults:()=>void}){
  const [draft,setDraft]=useState({...defaults,purpose:'sale'});
  const f=home?draft:filters,apply=home?setDraft:submit;
+ const names=useLocationNames();
  const t=translate(lang),dialog=useRef<HTMLDialogElement>(null);
- const cityList=Array.from(new Set([...cities,...locations]));
+ const cityList=Array.from(new Set([...names.choices,...locations]));
  return <div className="cw-search">
  {home&&<div className="landing-purpose">{(['sale','rent'] as const).map(v=>
   <button key={v} aria-pressed={f.purpose===v} onClick={()=>apply({...f,purpose:v})}>{v==='sale'?t('شراء','Buy'):t('إيجار','Rent')}</button>
  )}</div>}
  {([
- ['city',MapPin,t('الموقع','Location'),['all',...cityList],(x:string)=>x==='all'?t('كل المحافظات','All locations'):lang==='ar'?x:englishName(x)],
+ ['city',MapPin,t('الموقع','Location'),['all',...cityList],(x:string)=>x==='all'?t('كل المحافظات','All locations'):names.label(x)],
  ['purpose',KeyRound,t('نوع العرض','Purpose'),['all','sale','rent'],(x:string)=>x==='all'?t('شراء أو إيجار','Buy or rent'):x==='sale'?t('شراء','Buy'):t('إيجار','Rent')],
  ['kind',House,t('نوع العقار','Property type'),['all','apartment','house','villa','land','commercial'],(x:string)=>x==='all'?t('كل الأنواع','Any type'):typeLabel(x)]
  ] as const).map(([key,Icon,label,values,format])=>home&&key==='purpose'?null:<label key={key}><Icon/><span>{label}<select aria-label={label} value={f[key]} onChange={e=>apply({...f,[key]:e.target.value})}>{values.map(v=><option key={v} value={v}>{format(v)}</option>)}</select></span><ChevronDown/></label>)}
@@ -148,6 +149,7 @@ export function CustomerCatalog(p:Catalog){
 export function CustomerInquiries({lang,leads,homes,status,open,image,recent=false,explore}:{
  lang:Language;leads:Lead[];homes:Listing[];status:(s:string)=>string;open:(l:Lead)=>void;image:(s:string)=>string;recent?:boolean;explore:()=>void;
 }){
+ const names=useLocationNames();
  const t=translate(lang),[q,search]=useState(''),[tab,select]=useState('');
  const listings=new Map(homes.map(h=>[h.id,h]));
  const matches=leads.filter(l=>[listings.get(l.listing_id)?.title,l.message].join(' ').toLowerCase().includes(q.trim().toLowerCase()));
@@ -162,7 +164,7 @@ export function CustomerInquiries({lang,leads,homes,status,open,image,recent=fal
  const h=listings.get(l.listing_id),src=h&&image(h.image_urls[0]);
  return <button key={l.id} className="cw-inquiry" onClick={()=>open(l)}>
  {src?<img src={src} alt=""/>:<House/>}
- <span><strong dir="auto">{h?.title||t('استفسار عن عقار','Property inquiry')}</strong><small>{h&&[h.district,lang==='en'?englishName(h.city):h.city].join(' · ')}</small><span dir="auto">{l.message}</span></span>
+ <span><strong dir="auto">{h?.title||t('استفسار عن عقار','Property inquiry')}</strong><small>{h&&[h.district,names.label(h.city)].join(' · ')}</small><span dir="auto">{l.message}</span></span>
  <span><b data-status={l.status}>{inquiryStatus(l.status,lang,status)}</b><time>{new Date(l.created_at).toLocaleDateString(lang,{dateStyle:'medium'})}</time></span><ChevronRight/></button>
  })}
  {!rows.length&&<div className="cw-empty">{leads.length?t('لا توجد نتائج','No matching inquiries'):<button onClick={explore}>{t('لا توجد استفسارات، استكشف العقارات','No inquiries yet. Explore homes')}</button>}</div>}

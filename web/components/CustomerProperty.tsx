@@ -1,13 +1,14 @@
 'use client';
+import {useLocationNames} from './LocationNames';
 import type {ReactNode} from 'react';
 import {ArrowLeft,ArrowRight,Building2,Heart,ImageOff,MapPin,MessageCircle} from 'lucide-react';
 import type {Language,Listing} from '@/lib/model';
-import {englishName} from '@/lib/governorates';
 import PropertyGallery from './PropertyGallery';
 import MakanAvatar from './MakanAvatar';
 
 export function PropertyLocation({home,lang}:{home:Listing;lang:Language}){
- return <p className="cw-location"><MapPin size={16}/><bdi>{[home.district,lang==='en'?englishName(home.city):home.city].filter(Boolean).join(lang==='en'?', ':'، ')}</bdi></p>
+ const names=useLocationNames();
+ return <p className="cw-location"><MapPin size={16}/><bdi>{[home.district,names.label(home.city)].filter(Boolean).join(lang==='en'?', ':'، ')}</bdi></p>
 }
 
 export function SaveProperty({saved,lang,busy,toggle,showLabel=false}:{

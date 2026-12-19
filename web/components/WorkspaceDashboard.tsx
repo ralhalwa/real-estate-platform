@@ -1,4 +1,5 @@
 'use client';
+import {useLocationNames} from './LocationNames';
 import {AddPropertyAction} from './WorkspaceAction';
 import {useEffect,useState,useRef} from 'react';
 import {LayoutDashboard,Building2,ClipboardCheck,Inbox,Users,Landmark,MapPin,Settings,LogOut,Search,Bell,ChevronDown,ChevronRight,ArrowUpRight,CalendarDays,ArrowRight,Globe,PanelLeft,MessageSquare,Clock3,RefreshCw,X} from 'lucide-react';
@@ -38,6 +39,7 @@ export function WorkspaceSidebar(p:Pick<Props,'access'|'ar'|'demo'|'home'|'exit'
  </aside>
 }
 export default function WorkspaceDashboard(p:Props){
+ const names=useLocationNames();
  const {ar,demo,homes,people,offices,leads}=p;
  const t=(a:string,b:string)=>ar?a:b;
  const [drawer,showDrawer]=useState(false),[query,search]=useState(''),[popup,pop]=useState('');
@@ -106,7 +108,7 @@ export default function WorkspaceDashboard(p:Props){
  const q=query.trim().toLowerCase();
  const results=q?[
  ...(!p.access.listings?leads:[]).filter(l=>[l.customer_name,l.message].join(' ').toLowerCase().includes(q)).slice(0,5).map(l=>({title:l.customer_name,kind:labels.leads,go:()=>p.inquiry(l)})),
- ...homes.filter(h=>(h.title+' '+h.city+' '+h.district).toLowerCase().includes(q)).slice(0,4).map(h=>({title:h.title,kind:labels.listings,go:()=>p.open(h)})),
+ ...homes.filter(h=>(h.title+' '+names.englishName(h.city)+' '+h.city+' '+h.district).toLowerCase().includes(q)).slice(0,4).map(h=>({title:h.title,kind:labels.listings,go:()=>p.open(h)})),
  ...(p.access.directory?people:[]).filter(u=>(u.full_name+' '+u.phone).toLowerCase().includes(q)).slice(0,3).map(u=>({title:u.full_name||u.phone,kind:labels.people,go:()=>navigate('people',u.full_name||u.phone)})),
  ...(p.access.directory?offices:[]).filter(o=>o.name.toLowerCase().includes(q)).slice(0,3).map(o=>({title:o.name,kind:labels.offices,go:()=>navigate('offices',o.id)}))
  ]:[];
@@ -158,7 +160,7 @@ export default function WorkspaceDashboard(p:Props){
  <section><div className="ao-head"><h2>{p.access.review?labels.pending:t('أحدث العقارات','Recent properties')}</h2>{viewAll(p.access.review?'pending':'listings')}</div>
  {activity.slice(0,3).map(h=><button key={h.id} className="ao-row" onClick={()=>p.open(h)}>
  {h.image_urls[0]?<img src={p.image(h.image_urls[0])} alt=""/>:<Building2/>}
- <span><strong dir="auto">{h.title}</strong><small>{h.city} · {h.purpose==='sale'?t('للبيع','For sale'):t('للإيجار','For rent')}</small></span>
+ <span><strong dir="auto">{h.title}</strong><small>{names.label(h.city)} · {h.purpose==='sale'?t('للبيع','For sale'):t('للإيجار','For rent')}</small></span>
  <span className="ao-owner"><strong><bdi>{offices.find(o=>o.id===h.office_id)?.name||people.find(u=>u.id===h.agent_user_id)?.full_name||t('مستقل','Independent')}</bdi></strong><small>{age(h.created_at)}</small></span>
  <b>{publication[h.approval_status]}</b><ChevronRight size={18}/></button>)}
  {!activity.length&&<p>{!p.access.review?t('لا توجد عقارات بعد','No properties yet'):t('لا توجد طلبات معلقة','You’re all caught up')}</p>}</section>

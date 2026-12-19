@@ -1,4 +1,5 @@
 'use client';
+import {useLocationNames} from './LocationNames';
 import {AddPropertyAction} from './WorkspaceAction';
 import {useRef,useState,useEffect} from 'react';
 import {List,LayoutGrid,SlidersHorizontal,Search,ArrowDownUp,ChevronRight,ChevronLeft,Ellipsis,Building2,Eye,Pencil,X} from 'lucide-react';
@@ -13,6 +14,7 @@ type Props={create:boolean;review:boolean;canEdit:(l:Listing)=>boolean;ar:boolea
 const stamp=(l:Listing)=>Date.parse(l.updated_at||l.created_at);
 const size=6;
 export default function WorkspaceProperties(p:Props){
+ const names=useLocationNames();
  const {ar,homes,filters:f,label,kind}=p;
  const t=(a:string,b:string)=>ar?a:b;
  const [menu,setMenu]=useState('');
@@ -31,7 +33,7 @@ export default function WorkspaceProperties(p:Props){
  const offices=new Map(p.offices.map(o=>[o.id,o.name]));
  const q=f.q.trim().toLowerCase();
  const rows=homes.filter(l=>(p.status==='all'||l.approval_status===p.status)&&
-  (!q||[l.title,l.district,l.city,l.id,offices.get(l.office_id||'')].join(' ').toLowerCase().includes(q))&&
+  (!q||[l.title,l.district,l.city,names.englishName(l.city),l.id,offices.get(l.office_id||'')].join(' ').toLowerCase().includes(q))&&
   (['city','purpose','property_type','currency','availability_status'] as const).every(k=>!f[k]||f[k]===l[k])&&
   (!f.min||l.price>=+f.min)&&(!f.max||l.price<=+f.max)&&l.bedrooms>=+f.beds&&l.bathrooms>=+f.baths)
  .sort((a,b)=>f.sort==='title'?a.title.localeCompare(b.title):f.sort==='updated'?stamp(b)-stamp(a):
@@ -62,7 +64,7 @@ export default function WorkspaceProperties(p:Props){
  <div className="ap-view">{[List,LayoutGrid].map((Icon,i)=><button key={i} aria-label={i?t('شبكة','Grid'):t('قائمة','List')} aria-pressed={f.grid===!!i} onClick={()=>p.update({...f,grid:!!i})}><Icon size={18}/></button>)}</div></div>
  <div className="ap-tools">
  <label><Search size={18}/><input type="search" aria-label={search} placeholder={search} value={f.q} onChange={e=>change({q:e.target.value})}/></label>
- <select aria-label={t('المحافظة','Governorate')} value={f.city} onChange={e=>change({city:e.target.value})}><option value="">{t('كل المحافظات','All governorates')}</option>{cities.map(c=><option key={c}>{c}</option>)}</select>
+ <select aria-label={t('المحافظة','Governorate')} value={f.city} onChange={e=>change({city:e.target.value})}><option value="">{t('كل المحافظات','All governorates')}</option>{cities.map(c=><option key={c} value={c}>{names.label(c)}</option>)}</select>
  <select aria-label={t('الغرض','Purpose')} value={f.purpose} onChange={e=>change({purpose:e.target.value})}><option value="">{t('إيجار وبيع','Rent & sale')}</option><option value="rent">{t('إيجار','Rent')}</option><option value="sale">{t('بيع','Sale')}</option></select>
  <button onClick={()=>{setRangeError(false);dialog.current?.querySelector("form")?.reset();dialog.current?.showModal()}}><SlidersHorizontal size={16}/>{filters}{count>0&&' ('+count+')'}</button>
  <label><ArrowDownUp size={16}/><select aria-label={t('ترتيب','Sort')} value={f.sort} onChange={e=>change({sort:e.target.value})}>
@@ -73,7 +75,7 @@ export default function WorkspaceProperties(p:Props){
  {rows.slice(start,start+size).map(l=>{
  const src=p.image(l.image_urls?.[0]),office=offices.get(l.office_id||'');
  return <div className="ap-row" key={l.id}>
- <button className="ap-title" onClick={()=>p.open(l)}><span>{src?<img src={src} alt=""/>:<Building2/>}</span><span><strong title={l.title} dir="auto">{l.title}</strong><small>{l.city} · {kind(l.property_type)}</small></span></button>
+ <button className="ap-title" onClick={()=>p.open(l)}><span>{src?<img src={src} alt=""/>:<Building2/>}</span><span><strong title={l.title} dir="auto">{l.title}</strong><small>{names.label(l.city)} · {kind(l.property_type)}</small></span></button>
  <div><strong>{l.currency==='USD'?'$':''}{l.price.toLocaleString('en-US')}{l.currency==='USD'?'':' '+l.currency}</strong><small>{l.purpose==='sale'?t('للبيع','For sale'):l.rent_period==='year'?t('سنوياً','Per year'):t('شهرياً','Per month')}</small></div>
  <span className="ap-office" title={office}>{office||(l.office_id?t('غير معروف','Unknown'):t('بدون مكتب','Independent'))}</span>
  <div><span className={'ap-tag '+l.approval_status}>{tabs[l.approval_status]}</span>{l.availability_status!=='available'&&<small>{label(l.availability_status)}</small>}</div>

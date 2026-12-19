@@ -9,9 +9,13 @@ export async function fetchWorkspace(client:SupabaseClient,userId:string|null,cu
  const snapshot:WorkspaceSnapshot={listings:[],profile:null,roles:[],members:[],favorites:[],leads:[],people:[],offices:[],allRoles:[],allMembers:[],locations:[]};
  const listingQuery=client.from('listings').select('*').order('created_at',{ascending:false});
  if(!userId){
-  const {data,error}=await listingQuery.eq('approval_status','approved').eq('availability_status','available');
+  const [{data,error},loc]=await Promise.all([
+   listingQuery.eq('approval_status','approved').eq('availability_status','available'),
+   client.from('locations').select('*').eq('enabled',true).order('name')
+  ]);
+  if(loc.error)throw loc.error;
   if(error)throw error;
-  return {...snapshot,listings:data||[]};
+  return {...snapshot,locations:loc.data||[],listings:data||[]};
  }
 
  // These requests do not depend on one another: do not wait for listings first.
@@ -39,7 +43,7 @@ export async function fetchWorkspace(client:SupabaseClient,userId:string|null,cu
   if(error)throw error;
   snapshot.offices=data||[];
  }
- if(!customerOnly&&snapshot.roles.includes('agent')&&!snapshot.roles.includes('admin')&&!snapshot.members.some(m=>m.office_role==='manager'&&m.membership_status==='active')){
+ if(!snapshot.locations.length){
   const {data,error}=await client.from('locations').select('*').eq('enabled',true).order('name');
   if(error)throw error;
   snapshot.locations=data||[];

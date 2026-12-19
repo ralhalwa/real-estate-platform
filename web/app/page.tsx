@@ -27,7 +27,8 @@ import PeoplePanel from '@/components/PeoplePanel';
 import WorkspaceSettings from '@/components/WorkspaceSettings';
 import AdminLocations from '@/components/AdminLocations';
 import {OfficeImagePicker} from '@/components/OfficeImage';
-import {type Area} from '@/lib/governorates';
+import {LocationContext} from '@/components/LocationNames';
+import {locationNames,type Area} from '@/lib/governorates';
 import WorkspaceOffices from "@/components/WorkspaceOffices";
 import CustomerInquiry from '@/components/CustomerInquiry';
 import PropertyGallery from '@/components/PropertyGallery';
@@ -82,6 +83,7 @@ export default function Makan(){
  const [live,setLive]=useState<Listing[]>([]);const [demo,setDemo]=useState(false);const [samples,setSamples]=useState<Listing[]>(cloneDemo);const [leads,setLeads]=useState<Lead[]>([]);const [sampleLeads,setSampleLeads]=useState<Lead[]>(structuredClone(demoLeads));const [people,setPeople]=useState<Person[]>([]);const [offices,setOffices]=useState<Office[]>([]);const [allRoles,setAllRoles]=useState<{user_id:string;role:string}[]>([]);const [allMembers,setAllMembers]=useState<OfficeMember[]>([]);const [locations,setLocations]=useState<Area[]>([]);
  const [sampleAreas,setSampleAreas]=useState<Area[]>(()=>cities.map(name=>({id:name,name,enabled:true,location_type:'governorate'})));
  const areas=demo?sampleAreas:locations;
+ const names=locationNames(areas,lang);
  const [previewReviews,setPreviewReviews]=useState<Review[]>([]);const [reviews,setReviews]=useState<Review[]>([]);
  const [confirmation,setConfirmation]=useState<WorkspaceConfirmation|null>(null);
  const [schemaMissing,setSchemaMissing]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState('');const [notice,setNotice]=useState('');const [busy,setBusy]=useState(false);
@@ -358,7 +360,7 @@ export default function Makan(){
   setMaxPrice(f.maxPrice);setSort(f.sort);setRoomFilters({minPrice:f.minPrice,beds:f.beds,baths:f.baths});
   setFiltersOpen(false);
  }
- const filtered=(dashboard=false,{query,city,purpose,kind,currency,minPrice,maxPrice,beds,baths,sort}=mobileFilters)=>{let rows=(dashboard?data:(onlySaved||view==='dashboard'&&panel==='favorites')?savedProperties:available).filter(l=>(!query||(l.title+' '+l.city+' '+l.district).toLowerCase().includes(query.toLowerCase()))&&(city==='all'||l.city===city)&&(purpose==='all'||l.purpose===purpose)&&(kind==='all'||l.property_type===kind)&&(currency==='all'||l.currency===currency)&&(!minPrice||l.price>=Number(minPrice))&&(!beds||l.bedrooms>=beds)&&(!baths||l.bathrooms>=baths)&&(!maxPrice||l.price<=Number(maxPrice))&&(!dashboard||status==='all'||l.approval_status===status)&&(!(onlySaved||view==='dashboard'&&panel==='favorites')||favorites.includes(l.id)));if(dashboard&&demo&&demoRole==='agent')rows=rows.filter(l=>l.agent_user_id==='demo-agent');rows.sort((a,b)=>sort==='price-low'?a.price-b.price:sort==='price-high'?b.price-a.price:new Date(b.created_at).getTime()-new Date(a.created_at).getTime());return rows};
+ const filtered=(dashboard=false,{query,city,purpose,kind,currency,minPrice,maxPrice,beds,baths,sort}=mobileFilters)=>{let rows=(dashboard?data:(onlySaved||view==='dashboard'&&panel==='favorites')?savedProperties:available).filter(l=>(!query||(l.title+' '+names.englishName(l.city)+' '+l.city+' '+l.district).toLowerCase().includes(query.toLowerCase()))&&(city==='all'||l.city===city)&&(purpose==='all'||l.purpose===purpose)&&(kind==='all'||l.property_type===kind)&&(currency==='all'||l.currency===currency)&&(!minPrice||l.price>=Number(minPrice))&&(!beds||l.bedrooms>=beds)&&(!baths||l.bathrooms>=baths)&&(!maxPrice||l.price<=Number(maxPrice))&&(!dashboard||status==='all'||l.approval_status===status)&&(!(onlySaved||view==='dashboard'&&panel==='favorites')||favorites.includes(l.id)));if(dashboard&&demo&&demoRole==='agent')rows=rows.filter(l=>l.agent_user_id==='demo-agent');rows.sort((a,b)=>sort==='price-low'?a.price-b.price:sort==='price-high'?b.price-a.price:new Date(b.created_at).getTime()-new Date(a.created_at).getTime());return rows};
  const statusLabel=(s:string)=>({accepted:t('مقبول','Accepted'),pending:t('قيد المراجعة','Pending review'),approved:t('منشور','Published'),rejected:t('مرفوض','Rejected'),draft:t('مسودة','Draft'),suspended:t('موقوف','Suspended'),new:t('جديد','New'),contacted:t('تم التواصل','Contacted'),interested:t('مهتم','Interested'),scheduled_visit:t('موعد معاينة','Viewing scheduled'),closed:t('مغلق','Closed'),lost:t('غير مكتمل','Lost'),available:t('متاح','Available'),sold:t('مباع','Sold'),rented:t('مؤجر','Rented'),unavailable:t('غير متاح','Unavailable')}[s]||s);
  const typeLabel=(s:string)=>({apartment:t('شقة','Apartment'),house:t('بيت','House'),villa:t('فيلا','Villa'),land:t('أرض','Land'),commercial:t('تجاري','Commercial')}[s]||s);
  async function favorite(l:Listing){if(demo){setSampleSaved(v=>togglePreviewFavorite(v,previewAccountId,l.id));return}if(!user){showAuth('signin',t('سجّل الدخول لحفظ هذا العقار.','Sign in to save this property.'));return}setBusy(true);const {error}=saved.includes(l.id)?await supabase.from('favorites').delete().eq('user_id',user.id).eq('listing_id',l.id):await supabase.from('favorites').insert({user_id:user.id,listing_id:l.id});if(error)notify(error.message);else setSaved(v=>v.includes(l.id)?v.filter(id=>id!==l.id):[...v,l.id]);setBusy(false)}
@@ -726,22 +728,42 @@ export default function Makan(){
    return {error:error?.code==='23514'?{message:t('شغّل 003_office_staff.sql في Supabase لتفعيل موظفي المكتب.','Run 003_office_staff.sql in Supabase to enable Office staff.')}:error};
   },t('تم حفظ عضوية المكتب','Office membership saved'));
  }
- async function saveLocation(name:string,enabled:boolean,area?:Area){
+ async function removeLocation(area:Area){
+  if(!admin||busy)return;
+  setBusy(true);
+  try{
+   if(!demo){
+    const {error}=await supabase.from('locations').delete().eq('id',area.id).eq('name',area.name).select('id').single();
+    if(error)throw new Error(error.code==='23503'?t('الموقع مرتبط بعقارات أو مواقع أخرى.','This location is still in use.'):error.message);
+    workspaceRequests.invalidate(user?.id||'public');
+   }
+   const update=demo?setSampleAreas:setLocations;
+   update(rows=>rows.filter(item=>item.id!==area.id));
+   if(city===area.name)setCity('all');
+   notify(t('تم حذف الموقع','Location deleted'));
+  }finally{setBusy(false)}
+ }
+ async function saveLocation(name:string,name_en:string,enabled:boolean,area?:Area){
   if(!admin||busy)return;
   setBusy(true);
   try{
    let saved:Area;
-   if(demo)saved=area?{...area,enabled}:{id:crypto.randomUUID(),name,enabled,location_type:'governorate'};
+   if(demo)saved=area?{...area,name,name_en,enabled}:{id:crypto.randomUUID(),name,name_en,enabled,location_type:'governorate'};
    else{
-    const result=area?await supabase.from('locations').update({enabled}).eq('id',area.id).select().single()
-     :await supabase.from('locations').insert({name,enabled,location_type:'governorate'}).select().single();
+    const result=area?await supabase.from('locations').update({name,name_en,enabled}).eq('id',area.id).eq('name',area.name).select().single()
+     :await supabase.from('locations').insert({name,name_en,enabled,location_type:'governorate'}).select().single();
     if(result.error)throw new Error(result.error.message);
     saved=result.data;
     workspaceRequests.invalidate(user?.id||'public');
    }
    const update=demo?setSampleAreas:setLocations;
    update(rows=>area?rows.map(item=>item.id===area.id?saved:item):[...rows,saved]);
-   notify(area?t('تم تحديث الإتاحة','Availability updated'):t('تمت إضافة المحافظة','Governorate added'));
+   if(area&&area.name!==saved.name){
+    const updateListings=demo?setSamples:setLive;
+    updateListings(rows=>rows.map(l=>l.city===area.name?{...l,city:saved.name}:l));
+    if(city===area.name)setCity(saved.name);
+   }
+   notify(area?t('تم تحديث الموقع','Location updated'):t('تمت إضافة المحافظة','Governorate added'));
   }finally{setBusy(false)}
  }
  function exportLeads(rows:Lead[]=visibleInquiries){const csv='\uFEFF'+[ ['Name','Phone','Property','Status','Date'],...rows.map(l=>[l.customer_name,l.customer_phone,marketplaceData.find(p=>p.id===l.listing_id)?.title||l.listing_id,l.status,l.created_at])].map(r=>r.map(v=>`"${String(v).replace(/^[=+@-]/,"'$&").replace(/"/g,'""')}"`).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));const a=document.createElement('a');a.href=url;a.download='bayt-leads.csv';a.click();URL.revokeObjectURL(url)}
@@ -764,7 +786,7 @@ export default function Makan(){
    <div className="property-content">
     <div className="makan-property-type">{typeLabel(l.property_type)}{(illustrative||demo)&&<small>{t('نموذج توضيحي','Illustrative example')}</small>}</div>
     <h3><button className="property-title" onClick={showProperty}>{l.title}</button></h3>
-    <p className="location"><MapPin size={14}/><span>{l.district?l.district+' · ':''}{l.city}</span></p>
+    <p className="location"><MapPin size={14}/><span>{l.district?l.district+' · ':''}{names.label(l.city)}</span></p>
     <div className="property-facts">
      {l.bedrooms>0&&<span><BedDouble size={16}/>{l.bedrooms} {t('غرف','beds')}</span>}
      {l.bathrooms>0&&<span><Bath size={16}/>{l.bathrooms} {t('حمّام','bath')}</span>}
@@ -869,7 +891,7 @@ export default function Makan(){
   {icon:Armchair,label:t('التأثيث','Furnishing'),value:selected.furnishing?furnishingLabels[selected.furnishing]:t('غير محدد','Not specified')},
   {icon:CalendarDays,label:t('متاح من','Available from'),value:listingDate(selected.available_from)},
  ].map(({icon:Icon,label,value})=><div key={label}><dt><Icon size={16}/>{label}</dt><dd>{value}</dd></div>);
- const listingDetail=mobileCustomer&&selected&&<div className="listing-detail"><div className="detail-heading"><div><span className={'badge '+selected.approval_status}>{statusLabel(selected.approval_status)}</span><h1 id="property-page-title" dir="auto">{selected.title}</h1><p className="location"><MapPin size={15}/>{selected.city}، {selected.district}</p></div></div><PropertyGallery key={selected.id} images={selected.image_urls.map(safeImage).filter(Boolean)} title={selected.title} arabic={lang==='ar'}/>{mobileCustomer&&<strong className="home-kind">{typeLabel(selected.property_type)} / {selected.purpose==='sale'?t('للبيع','For sale'):t('للإيجار','For rent')}</strong>}<div className="detail-price"><bdi>{price(selected,lang)}</bdi><small>{selected.purpose==='rent'?(selected.rent_period==='year'?t('سنوياً','per year'):t('شهرياً','per month')):t('للبيع','For sale')}</small></div><div className="property-page-columns"><section className="property-page-overview"><h2>{t('عن العقار','About this property')}</h2><dl className="makan-listing-facts">
+ const listingDetail=mobileCustomer&&selected&&<div className="listing-detail"><div className="detail-heading"><div><span className={'badge '+selected.approval_status}>{statusLabel(selected.approval_status)}</span><h1 id="property-page-title" dir="auto">{selected.title}</h1><p className="location"><MapPin size={15}/>{names.label(selected.city)}، {selected.district}</p></div></div><PropertyGallery key={selected.id} images={selected.image_urls.map(safeImage).filter(Boolean)} title={selected.title} arabic={lang==='ar'}/>{mobileCustomer&&<strong className="home-kind">{typeLabel(selected.property_type)} / {selected.purpose==='sale'?t('للبيع','For sale'):t('للإيجار','For rent')}</strong>}<div className="detail-price"><bdi>{price(selected,lang)}</bdi><small>{selected.purpose==='rent'?(selected.rent_period==='year'?t('سنوياً','per year'):t('شهرياً','per month')):t('للبيع','For sale')}</small></div><div className="property-page-columns"><section className="property-page-overview"><h2>{t('عن العقار','About this property')}</h2><dl className="makan-listing-facts">
  {propertyFacts}
  </dl><p className="detail-description" dir="auto">{selected.description}</p></section><aside className="property-page-actions">
  {listingAgentCard}
@@ -925,7 +947,7 @@ export default function Makan(){
   customer={website?<><div className="cw-count"><button onClick={()=>site.visit('favorites')}><Heart size={17}/>{t('المحفوظات','Saved')} <strong>{savedProperties.length}</strong></button><button onClick={()=>site.visit('leads')}><MessageCircle size={17}/>{t('الاستفسارات','Inquiries')} <strong>{sentInquiries.length}</strong></button></div>{!demo&&members.length>0&&<AccountAffiliations lang={lang} members={members} offices={assignmentOffices}/>}</>:undefined}
   save={saveWorkspaceProfile} picture={saveWorkspacePicture} reset={requestWorkspaceReset} exit={requestWorkspaceExit}/>:
   <button className="ao-add" onClick={()=>void load()}>{t('إعادة تحميل الحساب','Reload profile')}</button>;
- return <>
+ return <LocationContext.Provider value={names}>
  <a className="skip-link" href="#content">{t('انتقل إلى المحتوى','Skip to content')}</a>
  {mobileCustomer&&!propertyPage&&<header className="customer-app-header">
   <button className="brand-link" onClick={()=>openCustomerPage('explore')} aria-label={t('استكشف العقارات','Explore properties')}><MakanLogo/></button>
@@ -999,7 +1021,7 @@ export default function Makan(){
     facts={propertyFacts} reviews={demo?previewReviews.filter(r=>r.listing_id===selected.id):reviews.filter(r=>r.listing_id===selected.id)}
     note={reviewNote} write={setReviewNote} moderate={moderate} availability={value=>availability(selected,value)}/>
    :panel==='settings'?accountSettings
-   :panel==='locations'&&dashboardAccess.directory?<AdminLocations ar={lang==='ar'} areas={areas} homes={marketplaceData} busy={busy} save={saveLocation}/>
+   :panel==='locations'&&dashboardAccess.directory?<AdminLocations ar={lang==='ar'} areas={areas} homes={marketplaceData} busy={busy} save={saveLocation} remove={removeLocation}/>
    :panel==='people'&&dashboardAccess.directory?<PeoplePanel key={usersVisit} initialSearch={directoryMatch} photoUrls={photoUrls}
     onCreate={()=>{setTeamAction(false);setTeamOfficeId(null);setUserActionError('');setUserEditor(null)}}
     onEdit={(person,office)=>{setTeamAction(office!==undefined);setTeamOfficeId(office||null);setUserActionError('');setUserEditor(person)}}
@@ -1040,7 +1062,7 @@ export default function Makan(){
  {propertyPage?<><div className="property-page-controls">{propertyBackButton}
   {mobileCustomer&&selected&&<div className="home-tools">
    <button aria-label={t('مشاركة','Share')} onClick={async()=>{
-    const text=[selected.title,selected.city,price(selected,lang)].join(' · ');
+    const text=[selected.title,names.label(selected.city),price(selected,lang)].join(' · ');
     try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);notify(t('تم نسخ التفاصيل','Details copied'))}}
     catch(e){if((e as Error).name!=='AbortError')notify(t('تعذرت المشاركة','Unable to share'))}
    }}><Share2 size={19}/></button>
@@ -1059,7 +1081,7 @@ export default function Makan(){
  {mobileCustomer&&!staff&&panel==='explore'&&<section className="customer-properties"><div className="app-home-search">
   <h1>{t('اعثر على منزلك','Find your home')}</h1>
   <label className="region-picker"><MapPin size={16}/><select aria-label={t('المحافظة','Governorate')} value={city} onChange={e=>setCity(e.target.value)}>
-   <option value="all">{t('كل المحافظات','All governorates')}</option>{cities.map(c=><option key={c}>{c}</option>)}
+   <option value="all">{t('كل المحافظات','All governorates')}</option>{names.choices.map(c=><option key={c} value={c}>{names.label(c)}</option>)}
   </select><ChevronDown size={16}/></label>
   <div className="home-query">
    <label><Search size={20}/><input placeholder={t('عقار أو حي','Property or neighbourhood')} aria-label={t('بحث','Search')} value={query} onChange={e=>setQuery(e.target.value)}/></label>
@@ -1284,5 +1306,5 @@ export default function Makan(){
    onOpen={()=>{if(leadProperty){setLeadDetail(null);setNotes([]);openListing(leadProperty)}}}/>
  </Modal>}
  {notice&&<div className="toast" role="status"><CheckCircle2 size={18}/><span>{notice}</span><button aria-label={t('إغلاق','Close')} onClick={()=>setNotice('')}><X size={16}/></button></div>}
- </>
+ </LocationContext.Provider>
 }

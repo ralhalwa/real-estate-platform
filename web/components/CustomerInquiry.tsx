@@ -1,7 +1,7 @@
 'use client';
+import {useLocationNames} from './LocationNames';
 import {ArrowUpRight,Building2,Clock3,MapPin,Phone} from 'lucide-react';
 import type {Language,Listing,Lead} from '@/lib/model';
-import {englishName} from '@/lib/governorates';
 import MakanAvatar from './MakanAvatar';
 import InquiryProperty from './InquiryProperty';
 
@@ -11,6 +11,7 @@ export function inquiryStatus(value:string,lang:Language,label:(s:string)=>strin
 
 type SummaryProps={selected:Listing;lang:Language;image:string;amount:string};
 export function InquirySummary({selected,image,amount,lang}:SummaryProps){
+ const names=useLocationNames();
  const t=(ar:string,en:string)=>lang==='ar'?ar:en;
  return (
    <section className="compose-home">
@@ -20,7 +21,7 @@ export function InquirySummary({selected,image,amount,lang}:SummaryProps){
     </div>
     <div>
      <h3 dir="auto">{selected.title}</h3>
-     <p><MapPin size={14}/>{[selected.district,lang==='en'?englishName(selected.city):selected.city].filter(Boolean).join(' · ')}</p>
+     <p><MapPin size={14}/>{[selected.district,names.label(selected.city)].filter(Boolean).join(' · ')}</p>
      <strong><bdi>{amount}</bdi></strong>
      <small>{selected.purpose==='sale'?t('للبيع','For sale'):selected.rent_period==='year'?t('سنوياً','per year'):t('شهرياً','per month')}</small>
     </div>

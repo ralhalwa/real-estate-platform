@@ -1,4 +1,5 @@
 'use client';
+import {useLocationNames} from './LocationNames';
 import './property-viewer.css';
 import dynamic from 'next/dynamic';
 const PropertyViewer=dynamic(()=>import('./PropertyViewer'),{ssr:false});
@@ -13,6 +14,7 @@ type Props={manage:boolean;review:boolean;canEdit:boolean;
  moderate:(decision:string)=>Promise<boolean>;availability:(value:string)=>Promise<boolean>;
 };
 export default function WorkspaceProperty(p:Props){
+ const names=useLocationNames();
  const {home:l,ar,images,busy,label}=p;
  const t=(a:string,b:string)=>ar?a:b;
  const [index,show]=useState(0),[action,choose]=useState(''),[invalid,warn]=useState(false);
@@ -56,7 +58,7 @@ export default function WorkspaceProperty(p:Props){
  return <div className="pd">
  <button className="pd-back" onClick={p.back}><ArrowLeft size={17}/>{p.backLabel}</button>
  <div className="pd-heading"><div><div className="pd-name"><h1 id="property-page-title" dir="auto">{l.title}</h1><span className={'ap-tag '+l.approval_status}>{label(l.approval_status)}</span></div>
- <p><MapPin size={16}/><bdi>{[l.district,l.city].filter(Boolean).join(ar?'، ':', ')}</bdi></p></div>
+ <p><MapPin size={16}/><bdi>{[l.district,names.label(l.city)].filter(Boolean).join(ar?'، ':', ')}</bdi></p></div>
  {p.canEdit&&<button className="pd-button" disabled={busy} onClick={p.edit}><Pencil size={16}/>{t('تعديل التفاصيل','Edit details')}</button>}</div>
  <div className="pd-layout"><div>
  {gallery}

@@ -1,6 +1,7 @@
+import {useLocationNames} from './LocationNames';
 import {useState} from 'react';
 import {Bath,BedDouble,Building2,Castle,ChevronDown,House,LayoutGrid,MapPin,Store,Trees} from 'lucide-react';
-import {cities,type Language} from '@/lib/model';
+import {type Language} from '@/lib/model';
 
 export const defaults={query:'',city:'all',purpose:'all',kind:'all',currency:'all',minPrice:'',maxPrice:'',beds:0,baths:0,sort:'newest'};
 type Filters=typeof defaults;
@@ -9,6 +10,7 @@ export default function MobileFilters({initial,count,lang,typeLabel,apply}:{
  initial:Filters;count:(f:Filters)=>number;lang:Language;typeLabel:(key:string)=>string;apply:(f:Filters)=>void;
 }){
  const [f,set]=useState(initial);
+ const names=useLocationNames();
  const t=(ar:string,en:string)=>lang==='ar'?ar:en;
  const invalid=!!f.maxPrice&&Number(f.minPrice)>Number(f.maxPrice);
  const types=[['all',LayoutGrid],['apartment',Building2],['house',House],['villa',Castle],['land',Trees],['commercial',Store]] as const;
@@ -19,7 +21,7 @@ export default function MobileFilters({initial,count,lang,typeLabel,apply}:{
      <button type="button" key={key} aria-pressed={f.purpose===key} onClick={()=>set({...f,purpose:key})}>{label}</button>)}
    </div>
    <label className="filter-select"><MapPin/><select aria-label={t('المحافظة','Governorate')} value={f.city} onChange={e=>set({...f,city:e.target.value})}>
-    <option value="all">{t('كل المحافظات','All governorates')}</option>{cities.map(c=><option key={c}>{c}</option>)}
+    <option value="all">{t('كل المحافظات','All governorates')}</option>{names.choices.map(c=><option key={c} value={c}>{names.label(c)}</option>)}
    </select><ChevronDown/></label>
    {initial.query&&<input type="search" aria-label={t('بحث','Search')} value={f.query} onChange={e=>set({...f,query:e.target.value})}/>}
   </section>

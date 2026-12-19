@@ -21,7 +21,7 @@ create function storage.foldername(text) returns text[] language sql immutable a
 grant usage on schema storage to authenticated;grant insert,select,delete on storage.objects to authenticated;
 `);await db.exec(await readFile(new URL('../supabase/001_initial.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/003_office_staff.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/004_user_management.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/005_saved_property_history.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/006_office_manager_reviews.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/007_workspace_only_listings.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/008_listing_details.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/009_profile_photos.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/010_workspace_profile_photos.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/011_listing_agent_profiles.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/012_guest_property_browsing.sql',import.meta.url),'utf8'));
 await db.exec('create publication supabase_realtime');
-for(const name of ['013_customer_notifications','014_approved_price_alerts','016_office_images']){
+for(const name of ['013_customer_notifications','014_approved_price_alerts','016_office_images','017_bilingual_governorates','018_location_management']){
  await db.exec(await readFile(new URL('../supabase/'+name+'.sql',import.meta.url),'utf8'));
 }
 for(const [name,id] of Object.entries(ids))await db.query('insert into auth.users(id,email) values($1,$2)',[id,name+'@example.com']);await db.exec(`insert into public.user_roles values('${ids.admin}','admin'),('${ids.agent}','agent')`)});
@@ -187,4 +187,31 @@ test('office image uploads are administrator-only and cannot be removed while li
  assert.equal((await as('authenticated',ids.customer,"select name from storage.objects where bucket_id='office-images'")).rows.length,0);
  assert.equal((await as('authenticated',ids.admin,"delete from storage.objects where bucket_id='office-images' returning name")).rows.length,0);
  assert.equal((await as('authenticated',ids.admin,"select name from storage.objects where bucket_id='office-images'")).rows.length,1);
+});
+
+test('all seeded governorates are bilingual and new ones require both names',async()=>{
+ const {rows}=await owner("select name,name_en from public.locations where location_type='governorate'");
+ assert.equal(rows.length,14);
+ assert.ok(rows.every(row=>row.name_en?.length>1));
+ assert.equal(rows.find(row=>row.name==='دمشق').name_en,'Damascus');
+ for(const sql of ["('مثال',null)","('مثال','دمشق')","('مثال','damascus')","('Example','Example')"]){
+  await assert.rejects(as('authenticated',ids.admin,'insert into public.locations(name,name_en) values '+sql),/check constraint|unique constraint/);
+ }
+ await as('authenticated',ids.admin,"insert into public.locations(name,name_en) values ('مثال','Example')");
+ const result=await as('anon',null,"select name_en from public.locations where name='مثال'");
+ assert.equal(result.rows[0].name_en,'Example');
+});
+
+test('admins can rename linked locations and delete only unused ones',async()=>{
+ const admin=sql=>as('authenticated',ids.admin,sql);
+ const remove="delete from public.locations where name='تجربة' returning id";
+ await admin("insert into public.locations(name,name_en) values ('تجربة','Trial')");
+ assert.equal((await as('authenticated',ids.agent,remove)).rows.length,0);
+ assert.equal((await admin(remove)).rows.length,1);
+ await admin(`insert into public.listings(agent_user_id,title,description,city,district,purpose,property_type,price,currency,area_sqm,image_urls,approval_status)
+ values('${ids.agent}','Location test','A sufficiently detailed property description','حماة','المركز','sale','house',100000,'USD',140,array['https://example.com/home.jpg'],'approved')`);
+ await admin("update public.locations set name='حماة الجديدة',name_en='New Hama' where name='حماة'");
+ const linked=await admin("select city,approval_status from public.listings where title='Location test'");
+ assert.deepEqual(linked.rows,[{city:'حماة الجديدة',approval_status:'approved'}]);
+ await assert.rejects(admin("delete from public.locations where name='حماة الجديدة'"),/foreign key/);
 });

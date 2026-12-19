@@ -2,7 +2,8 @@
 import type {FormEvent} from 'react';
 import {LoaderCircle,AlertCircle,ArrowUpLeft} from 'lucide-react';
 import type {Listing,Person,Office,OfficeMember,Language} from '@/lib/model';
-import {listingChoices,englishName,type Area} from '@/lib/governorates';
+import {useLocationNames} from './LocationNames';
+import {listingChoices,type Area} from '@/lib/governorates';
 import PhotoUpload from './PhotoUpload';
 
 type Props={
@@ -16,6 +17,7 @@ type Props={
 };
 
 export default function WorkspaceListingForm(props:Props){
+ const names=useLocationNames();
  const {canAssign,
   edit,busy,demo,lang,typeLabel,
   areas,furnishingLabels,safeImage,listingAgent,listingOffice,
@@ -35,7 +37,7 @@ export default function WorkspaceListingForm(props:Props){
  }<p className="small-note">{t('يُرسل الإعلان للمراجعة قبل نشره. تعديل التفاصيل يعيد العقار إلى قائمة المراجعة.','Listings are reviewed before publication. Editing details sends a property back to review.')}</p>
   <label>{t('عنوان الإعلان','Listing title')}<input name="title" required minLength={5} maxLength={160} defaultValue={edit?.title||''}/></label>
  <div className="form-grid">
-  <label>{t('المحافظة','Governorate')}<select name="city" required defaultValue={edit?.city||''}><option value="">{t('اختر المحافظة','Select governorate')}</option>{listingChoices(areas,edit?.city).map(c=><option key={c} value={c}>{lang==='ar'?c:englishName(c)}</option>)}</select></label>
+  <label>{t('المحافظة','Governorate')}<select name="city" required defaultValue={edit?.city||''}><option value="">{t('اختر المحافظة','Select governorate')}</option>{listingChoices(areas,edit?.city).map(c=><option key={c} value={c}>{names.label(c)}</option>)}</select></label>
   <label>{t('الحي أو المنطقة','Neighbourhood')}<input name="district" required minLength={2} maxLength={160} defaultValue={edit?.district||''}/></label>
   <label>{t('نوع العرض','Purpose')}<select name="purpose" defaultValue={edit?.purpose||'sale'}><option value="sale">{t('بيع','Sale')}</option><option value="rent">{t('إيجار','Rent')}</option></select></label>
   <label>{t('نوع العقار','Property type')}<select name="property_type" defaultValue={edit?.property_type||'apartment'}>{['apartment','house','villa','land','commercial'].map(k=><option value={k} key={k}>{typeLabel(k)}</option>)}</select></label>

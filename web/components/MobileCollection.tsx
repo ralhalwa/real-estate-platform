@@ -1,3 +1,4 @@
+import {useLocationNames} from './LocationNames';
 import {useState} from 'react';
 import {ArrowRight, Heart, MessageCircle, Search, Building2, ChevronRight} from 'lucide-react';
 import type {Language, Lead, Listing} from '@/lib/model';
@@ -20,6 +21,7 @@ type Props = {
 export default function MobileCollection({saved,guest,lang,homes,messages,listings,signIn,explore,open,status,image,renderHome}:Props){
   const [filter,setFilter]=useState('all');
   const [search,setSearch]=useState('');
+ const names=useLocationNames();
   const t=(ar:string,en:string)=>lang==='ar'?ar:en;
   const Icon=saved?Heart:MessageCircle;
   const empty=guest||!(saved?homes:messages).length;
@@ -27,7 +29,7 @@ export default function MobileCollection({saved,guest,lang,homes,messages,listin
   const tabs=saved?[['all',t('الكل','All homes')],['sale',t('شراء','Buy')],['rent',t('إيجار','Rent')]]
     :[['all',t('الكل','All')],['active',t('نشطة','Active')],['closed',t('مغلقة','Closed')]];
   const matches=(...values:(string|undefined)[])=>values.join(' ').toLowerCase().includes(search.trim().toLowerCase());
-  const results=empty?[]:saved?homes.filter(h=>(filter==='all'||filter===h.purpose)&&matches(h.title,h.city,h.district)).map(renderHome)
+  const results=empty?[]:saved?homes.filter(h=>(filter==='all'||filter===h.purpose)&&matches(h.title,h.city,names.englishName(h.city),h.district)).map(renderHome)
     :messages.slice().sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)).map(lead=>{
       const home=listings.find(l=>l.id===lead.listing_id);
       const closed=['closed','lost','rejected'].includes(lead.status);

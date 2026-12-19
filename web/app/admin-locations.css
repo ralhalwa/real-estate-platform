@@ -34,3 +34,7 @@
 .ao .lc .lc-row label.up-switch{font-size:11px;gap:4px;flex-direction:column}
 .lc dialog form{padding:18px}
 }
+.lc-management{display:flex;gap:10px;flex-wrap:wrap;margin-block:18px}
+.lc-management .pd-button{flex:1 1 155px;gap:8px}
+.lc-management .lc-remove{color:#ac3328;border-color:#efcec8;background:#fff8f6}
+.lc-management .lc-remove:hover{background:#fce8e4}

@@ -54,8 +54,8 @@ test('ordinary agents do not fetch administrator collections',async()=>{
 test('admins load their additional collections after checking their role',async()=>{
  const client=fakeClient('admin');const snapshot=await fetchWorkspace(client,'ali');assert.equal(snapshot.people.length,1);assert.equal(snapshot.offices.length,1);assert.equal(client.started.length,11);
 });
-test('anonymous visits request only approved and available listings',async()=>{
- const client=fakeClient();const snapshot=await fetchWorkspace(client,null);assert.deepEqual(client.started,['listings']);assert.deepEqual(client.filters,[{table:'listings',column:'approval_status',value:'approved'},{table:'listings',column:'availability_status',value:'available'}]);assert.equal(snapshot.listings.length,1);assert.equal(snapshot.profile,null);assert.deepEqual(snapshot.roles,[]);assert.deepEqual(snapshot.leads,[]);
+test('anonymous visits load public locations and only approved available listings',async()=>{
+ const client=fakeClient();const snapshot=await fetchWorkspace(client,null);assert.deepEqual(client.started,['listings','locations']);assert.deepEqual(client.filters,[{table:'listings',column:'approval_status',value:'approved'},{table:'listings',column:'availability_status',value:'available'},{table:'locations',column:'enabled',value:true}]);assert.equal(snapshot.listings.length,1);assert.equal(snapshot.profile,null);assert.deepEqual(snapshot.roles,[]);assert.deepEqual(snapshot.leads,[]);
 });
 
 test('agents with office memberships load only the assigned office IDs',async()=>{

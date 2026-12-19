@@ -1,4 +1,5 @@
 'use client';
+import {useLocationNames} from './LocationNames';
 import {WorkspaceAction} from './WorkspaceAction';
 import {useRef,useState} from 'react';
 import {ArrowLeft,ArrowDownUp,Building2,Check,ChevronLeft,ChevronRight,Clock3,Download,Inbox,LockKeyhole,Mail,MessageSquare,Phone,Search,X} from 'lucide-react';
@@ -19,6 +20,7 @@ function avatar(l:Lead,p:Props){
 function tag(p:Props,s:string){return <span className={'ap-tag '+s}>{p.label(s)}</span>}
 function when(ar:boolean,s:string){return new Date(s).toLocaleString(ar?'ar':'en-GB',{dateStyle:'medium',timeStyle:'short'})}
 export default function WorkspaceInquiries(p:Props){
+ const names=useLocationNames();
  const {ar,sent,lead}=p,t=(a:string,b:string)=>ar?a:b;
  const [query,search]=useState(''),[status,filter]=useState(''),[order,sort]=useState('new'),[page,go]=useState(1);
  const top=useRef<HTMLDivElement>(null),csv=useRef<HTMLDialogElement>(null);
@@ -46,7 +48,7 @@ export default function WorkspaceInquiries(p:Props){
  const h=homes.get(l.listing_id),src=p.image(h?.image_urls[0]||'');
  return <button key={l.id} className="iq-row" onClick={()=>p.open(l)}>
  <span className="iq-person">{!sent&&avatar(l,p)}<span><strong dir="auto">{sent?l.message:l.customer_name}</strong>{!sent&&<small dir="auto">{l.message}</small>}</span></span>
- <span className="iq-home">{src?<img src={src} alt=""/>:<Building2/>}<span><strong dir="auto">{h?.title||t('العقار غير متاح','Property unavailable')}</strong><small>{h?.city}</small></span></span>
+ <span className="iq-home">{src?<img src={src} alt=""/>:<Building2/>}<span><strong dir="auto">{h?.title||t('العقار غير متاح','Property unavailable')}</strong><small>{h&&names.label(h.city)}</small></span></span>
  <span className="iq-owner" dir="auto">{people.get(l.assigned_agent_user_id)||'—'}</span>
  {tag(p,l.status)}<time>{when(ar,l.created_at)}</time><ChevronRight size={16}/></button>})}
  {!rows.length?<div className="ap-empty"><Inbox/>{t('لا توجد استفسارات','No inquiries found')}{(query||status)&&<button onClick={reset}>{t('مسح الفلاتر','Clear filters')}</button>}</div>:
@@ -60,6 +62,7 @@ export default function WorkspaceInquiries(p:Props){
 }
 
 function Detail({p,l,h,agent}:{p:Props;l:Lead;h?:Listing;agent?:string}){
+ const names=useLocationNames();
  const {ar,busy,editable}=p,t=(a:string,b:string)=>ar?a:b;
  const [status,setStatus]=useState(l.status),[note,write]=useState(''),[assignee,select]=useState(''),[error,fail]=useState('');
  const popup=useRef<HTMLDialogElement>(null);
@@ -81,7 +84,7 @@ function Detail({p,l,h,agent}:{p:Props;l:Lead;h?:Listing;agent?:string}){
  <div className="pd-card"><div className="iq-person">{avatar(l,p)}<div><h2 dir="auto">{l.customer_name}</h2>
  {l.customer_phone?<a href={'tel:'+l.customer_phone.replace(/[^+\d]/g,'')}><Phone size={14}/><bdi dir="ltr">{l.customer_phone}</bdi></a>:<small>{t('لم يُقدّم رقم هاتف','No phone number provided')}</small>}</div></div>
  <div className="iq-message"><MessageSquare size={18}/><p dir="auto">{l.message}</p></div></div>
- {h?<div className="pd-card iq-property">{src&&<button onClick={()=>p.property(h)}><img src={src} alt={h.title}/></button>}<div><h2 dir="auto">{h.title}</h2><p>{[h.district,h.city].filter(Boolean).join(ar?'، ':', ')}</p>
+ {h?<div className="pd-card iq-property">{src&&<button onClick={()=>p.property(h)}><img src={src} alt={h.title}/></button>}<div><h2 dir="auto">{h.title}</h2><p>{[h.district,names.label(h.city)].filter(Boolean).join(ar?'، ':', ')}</p>
  <strong>{h.price.toLocaleString('en-US')} {h.currency} · {h.purpose==='sale'?t('للبيع','For sale'):h.rent_period==='year'?t('سنوياً','Per year'):t('شهرياً','Per month')}</strong>
  <button className="pd-button" onClick={()=>p.property(h)}>{t('عرض العقار','View property')}<ChevronRight size={16}/></button></div></div>:<div className="pd-card">{t('العقار غير متاح','Property unavailable')}</div>}
  </div><div>
