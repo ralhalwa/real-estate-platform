@@ -1,7 +1,7 @@
 'use client';
 import {useLocationNames} from './LocationNames';
 import {useState,useRef,type ReactNode} from 'react';
-import {ArrowRight,Bath,BedDouble,ChevronDown,ChevronRight,Globe,ArrowLeft,ArrowUpRight,House,KeyRound,MapPin,Maximize,Menu,Search,SlidersHorizontal,Wallet,X} from 'lucide-react';
+import {ArrowRight,Bath,BedDouble,ChevronDown,ChevronRight,Globe,ArrowUpRight,House,KeyRound,MapPin,Maximize,Menu,Search,SlidersHorizontal,Wallet,X} from 'lucide-react';
 import {type Listing,type Lead,type Language} from '@/lib/model';
 import {inquiryStatus} from './CustomerInquiry';
 import {PropertyLocation,SaveProperty} from './CustomerProperty';
@@ -51,26 +51,20 @@ export function SiteFooter(p:Site){
   </div>
  </footer>
 }
-function LandingHero({lang}:{lang:Language}){
- const t=translate(lang),[index,select]=useState(0);
- const scenes=[
-  ['/images/damascus.webp',t('دمشق القديمة','Old Damascus')],
-  ['/images/interior.jpg',t('تصميم داخلي','Living spaces')],
-  ['/images/courtyard.jpg',t('بيت دمشقي','Damascene courtyard')]
- ];
- const [photo,caption]=scenes[index];
- return <section className="landing-hero" data-alternate={index!==0}>
-  <img src={photo} alt="" fetchPriority="high"/>
+function LandingHero({lang,apply}:Pick<Browse,'lang'|'apply'>){
+ const t=translate(lang);
+ return <section className="landing-hero">
   <div className="cw-wrap">
-   <div className="landing-kicker">{t('مكان  /  سوريا','MAKAN  /  SYRIA')}</div>
-   <h1>{t('اعثر على مكانك','Find your place')} <em>{t('في سوريا.','in Syria.')}</em></h1>
-   <p>{t('استكشف منازل للبيع والإيجار، من باحات دمشق إلى ساحل البحر المتوسط.','Explore homes for sale and rent, from the courtyards of Damascus to the Mediterranean coast.')}</p>
-   <div className="landing-scenes">
-    <span aria-live="polite">{index===0&&<MapPin size={19}/>}{caption}</span>
-    {([-1,1] as const).map(step=><button key={step} aria-label={step<0?t('الصورة السابقة','Previous photo'):t('الصورة التالية','Next photo')} onClick={()=>select(i=>(i+step+scenes.length)%scenes.length)}>
-     {step<0?<ArrowLeft/>:<ArrowRight/>}
+   <div className="landing-kicker">{t('مكان • سوريا','MAKAN • SYRIA')}</div>
+   <h1>{t('سوريا، أقرب','Syria, closer')}<br/>{t('إلى ','to ')}<em>{t('بيتك.','home.')}</em></h1>
+   <p>{t('ابحث عن منازل للبيع والإيجار في أنحاء سوريا.','Search homes for sale and rent across Syria.')}</p>
+  </div>
+  <div className="landing-city">
+   <img src="/images/makan-city.webp" width="1536" height="1024" alt="" fetchPriority="high"/>
+   {['Bab Touma','Mezzeh'].map((district,i)=>
+    <button className="landing-pin" key={district} onClick={()=>apply({...defaults,query:district})}>
+     <MapPin size={30} fill="#966617" stroke="white"/>{t(i?'المزة':'باب توما',district)}
     </button>)}
-   </div>
   </div>
  </section>
 }
@@ -129,7 +123,7 @@ export function CustomerCatalog(p:Catalog){
  const update=(v:Partial<Filters>)=>p.apply({...f,...v});
  const explore=<button className="cw-link" onClick={()=>p.visit('explore')}>{t('استكشف العقارات','Explore all homes')}{p.home?<ArrowUpRight size={22}/>:<ArrowRight size={18}/>}</button>;
  return <div className={'cw cw-page'+(p.home?' cw-home':'')}>
- {p.home&&<LandingHero lang={p.lang}/>}
+ {p.home&&<LandingHero lang={p.lang} apply={p.apply}/>}
  <div className="cw-wrap">
  {!p.home&&<CustomerHeading title={p.saved?t('المحفوظات','Saved'):t('استكشف','Explore')} description={p.saved?t('قارن بين العقارات التي حفظتها.','Keep your favorite homes together and compare the details.'):t('ابحث عن عقار للبيع أو الإيجار في منطقتك المفضلة.','Find homes for sale and rent in your preferred area.')}>{p.saved&&explore}</CustomerHeading>}
  {!p.saved&&<PropertySearch {...p} showResults={()=>{results.current?.focus({preventScroll:true});results.current?.scrollIntoView({block:'start'})}}/>}

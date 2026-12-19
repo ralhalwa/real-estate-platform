@@ -398,25 +398,30 @@ body:has(>.cw-head) .workspace-confirmation-actions .button.solid.danger:hover{b
 .cw-head .cw-user.cw-primary{min-width:104px;min-height:42px;border-radius:12px;font-size:15px}
 .cw-head .cw-user:not(.cw-primary):hover{background:var(--warm)}
 .cw-home{padding-bottom:90px}
-.landing-hero{position:relative;isolation:isolate;height:clamp(580px,calc(52.78vw - 80px),800px);color:white;background:#102542}
-.landing-hero>img,.landing-hero:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
-.landing-hero:after{content:"";z-index:-1;background:linear-gradient(#051327ae,transparent 32%,transparent 65%,#051327aa),linear-gradient(90deg,#05132738,transparent 75%)}
-.landing-hero[data-alternate=true]:after{background:linear-gradient(#05132799,transparent 50%,#051327a8),linear-gradient(90deg,#051327bf,transparent 85%)}
-.landing-hero:dir(rtl):after{transform:scaleX(-1)}
-.landing-hero:dir(rtl)>img,.landing-scenes:dir(rtl) button svg{transform:scaleX(-1)}
-.landing-hero .cw-wrap{position:relative;height:100%;display:flex;flex-direction:column;justify-content:center;padding-bottom:100px}
-.landing-kicker,.landing-scenes,.landing-scenes span{display:flex;align-items:center;gap:14px}
-.landing-kicker{color:#eac581;font-size:14px;font-weight:700;letter-spacing:3px;margin-bottom:26px}
-.landing-kicker:before{content:"";width:46px;height:2px;background:currentColor}
-.landing-hero h1{font:700 clamp(55px,5.76vw,96px)/1.09 Arial,sans-serif;letter-spacing:-.036em}
-.landing-hero em{display:block;font:italic 400 1.28em/1.03 Georgia,serif;color:#eac581}
-.landing-hero p{color:white;max-width: min(530px,48%);font:400 clamp(18px,1.46vw,23px)/1.55 Arial,sans-serif;margin-top:24px;text-wrap:pretty}
-.landing-kicker:dir(rtl){letter-spacing:normal}
-.landing-hero:dir(rtl) :is(h1,em){line-height:1.25;font-style:normal}
-.landing-scenes{position:absolute;inset-inline-end:0;bottom:clamp(112px,8.6vw,151px)}
-.landing-scenes span{gap:8px;margin-inline-end:34px;text-shadow:0 1px 4px #000}
-.landing-scenes button{width:46px;height:46px;border-radius:50%;background:#ffffff40;backdrop-filter:blur(8px)}
-.landing-scenes button:hover{background:white;color:var(--ink)}
+.landing-hero{position:relative;isolation:isolate;background:#fcf3ea;color:var(--ink);overflow:hidden}
+.landing-hero .cw-wrap{display:flex;flex-direction:column;justify-content:center;min-height:clamp(465px,46vw,920px);padding-bottom:90px}
+.landing-city{pointer-events:none;position:absolute;inset-inline-end:0;bottom:0;width:min(69%,1380px);aspect-ratio:3/2;z-index:auto}
+.landing-city img{position:relative;z-index:-1;width:100%;height:100%;display:block;mask-image:linear-gradient(90deg,transparent,#000 13%)}
+.landing-city:dir(rtl) img{transform:scaleX(-1)}
+.landing-kicker{color:#925f13;font-size:14px;font-weight:700;letter-spacing:3px;margin-bottom:25px}
+.landing-hero h1{font:700 clamp(48px,5.9vw,100px)/1.06 Arial,sans-serif;letter-spacing:-.05em}
+.landing-hero em{font:italic 400 1.12em/1 Georgia,serif;color:#895913}
+.landing-hero p{color:#30435d;font:400 clamp(16px,1.38vw,22px)/1.5 Arial,sans-serif;margin-top:22px;max-width:42%;text-wrap:balance}
+.landing-hero:dir(rtl) :is(h1,em,.landing-kicker){line-height:1.3;font-style:normal;letter-spacing:normal}
+.cw .landing-pin{pointer-events:auto;position:absolute;z-index:1;top:18%;inset-inline-end:12%;background:white;color:var(--ink);font-weight:700;font-size:14px;padding:7px 14px;border-radius:30px;box-shadow:0 3px 14px #33190040;gap:4px}
+.cw .landing-pin svg{margin-inline-start:-24px;filter:drop-shadow(0 2px 3px #32190055)}
+.cw .landing-pin:last-child{top:51%;inset-inline-end:54%}
+.cw .landing-pin:hover,.cw .landing-pin:focus-visible{background:var(--ink);color:white}
+@media(min-width:2000px){.landing-city{inset-inline-end:calc((100% - 2000px)/2)}.landing-city img{mask-image:linear-gradient(90deg,transparent,#000 13% 88%,transparent)}}
+@media(max-width:990px){
+ .landing-hero .cw-wrap{min-height:0;padding:38px 0 0}
+ .landing-hero p{max-width:100%;margin-top:14px}
+ .landing-kicker{margin-bottom:14px;font-size:12px}
+ .landing-city{position:relative;width:min(100%,640px);margin:0 0 42px auto;margin-inline:auto 0}
+ .landing-hero h1{font-size:clamp(42px,10vw,62px)}
+ .cw .landing-pin{font-size:12px;padding:4px 10px;min-height:44px}
+ .cw .landing-pin:last-child{inset-inline-end:50%}
+}
 .cw-home .cw-search{margin:-95px 0 68px;padding:0 26px 17px 10px;gap:17px 0;grid-template-columns:1.1fr 1.06fr 1fr 1fr 16%;border-radius:24px;box-shadow:0 6px 0 #10254210,0 12px 36px #10254208}
 .landing-purpose{grid-column:1/-1;margin-inline-start:22px;display:flex;gap:40px;border-bottom:1px solid var(--edge)}
 .landing-purpose button{min-height:59px;font-size:18px;font-weight:700;color:var(--soft);border-bottom:3px solid transparent;padding-top:6px}
@@ -449,7 +454,6 @@ body:has(>.cw-head) .workspace-confirmation-actions .button.solid.danger:hover{b
  .cw-home .cw-search>.cw-price{border:0}
  .cw-home .cw-search>.cw-primary{min-height:48px}
  .landing-purpose{margin:0;padding-inline:12px}
- .landing-hero p{max-width:65%}
  .cw-home .cw-spec{gap:14px;font-size:14px}
 }
 @media(max-width:800px){
@@ -460,25 +464,12 @@ body:has(>.cw-head) .workspace-confirmation-actions .button.solid.danger:hover{b
  .cw-head nav [aria-current]:after{width:32px}
  .cw-head nav button:hover{color:var(--accent)}
  .cw-head .cw-user.cw-primary{min-height:40px;font-size:14px}
- .landing-hero{height:530px}
- .landing-hero>img{object-position:61% center}
- .landing-hero:after{background:linear-gradient(#05132799,#05132744 62%,#05132799),linear-gradient(90deg,#04102477,transparent)}
- .landing-hero p{max-width:390px}
- .landing-scenes{bottom:98px}
- .landing-scenes span{margin-inline-end:4px;font-size:13px}
- .landing-scenes button{width:38px;height:38px}
  .cw-home .cw-grid{gap:36px}
  .cw-home .cw-body{grid-template-columns:minmax(0,1fr) auto}
  .cw-home .cw-body>strong{grid-column:2;grid-row:1}
 }
 @media(max-width:560px){
  .cw-head .cw-logo{width:98px}
- .landing-hero{height:490px}
- .landing-hero .cw-wrap{padding:0 5px 110px}
- .landing-kicker{font-size:11px;margin-bottom:16px}
- .landing-hero h1{font-size:clamp(35px,10.9vw,52px)}
- .landing-hero p{font-size:16px;margin-top:16px;max-width:310px}
- .landing-scenes{gap:9px}
  .cw-home .cw-search{padding-inline:8px;margin-bottom:40px}
  .landing-purpose button{min-height:48px;font-size:16px}
  .cw-home .cw-line{gap:4px}
