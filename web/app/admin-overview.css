@@ -207,3 +207,10 @@
 }
 [dir=rtl] .ao aside [aria-current=page]::before {transform:scaleX(-1)}
 .ao aside [aria-current=page] svg {color:#e7c68a}
+
+.ao aside nav button:has(.ao-nav-count){position:relative}
+.ao aside b.ao-nav-count{direction:ltr;flex-shrink:0;font-variant-numeric:tabular-nums}
+.ao aside [aria-current="page"] b.ao-nav-count{background:#f6d18c;color:var(--navy)}
+@media(min-width:981px){
+ .ao.compact aside nav b.ao-nav-count{display:block;position:absolute;inset-inline-end:-3px;top:-4px;padding:2px 5px;font-size:10px;line-height:14px;border-radius:10px}
+}

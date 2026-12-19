@@ -25,15 +25,19 @@ const sidebarLinks=(access:Access,t:(a:string,b:string)=>string)=>[
   ['offices',Landmark,t('المكاتب','Offices')],['people',Users,t('المستخدمون','Users')],['locations',MapPin,t('المناطق','Locations')]
  ] as const;
 
-export function WorkspaceSidebar(p:Pick<Props,'access'|'ar'|'demo'|'home'|'exit'|'navigate'>&{active:string;pending:number}){
+export function WorkspaceSidebar(p:Pick<Props,'access'|'ar'|'demo'|'home'|'exit'|'navigate'>&{active:string;pending:number;newInquiries:number}){
  const {demo,navigate}=p;
  const t=(a:string,b:string)=>p.ar?a:b;
  const links=sidebarLinks(p.access,t);
+ const count=p.newInquiries.toLocaleString(p.ar?'ar':'en');
+ const inboxHint=t('استفسارات جديدة','New inquiries')+' ('+count+')';
  return  <aside>
  <button className="ao-brand" onClick={p.home}><img src="/makan-logo.svg" alt="MAKAN"/></button>
  <nav>{links.filter(([d])=>d==='listings'||d==='pending'?p.access.listings:d==='offices'?p.access.teams:d==='people'||d==='locations'?p.access.directory:true).map(([d,Icon,label],i)=><div key={d}>
  {(i===0||i===4)&&<h3>{i?t('الإدارة','Management'):t('مساحة العمل','Workspace')}</h3>}
- <button aria-label={label} title={label} aria-current={d===p.active?'page':undefined} onClick={()=>{navigate(d)}}><Icon/><span>{label}</span>{d==='pending'&&<b>{p.pending.toLocaleString(p.ar?'ar':'en')}</b>}</button></div>)}</nav>
+ <button aria-label={d==='leads'&&p.newInquiries?label+' — '+inboxHint:label}
+  title={d==='leads'&&p.newInquiries?inboxHint:label} aria-current={d===p.active?'page':undefined} onClick={()=>{navigate(d)}}><Icon/><span>{label}</span>{d==='leads'&&p.newInquiries>0&&<b className="ao-nav-count">{p.newInquiries>99?'99+':count}</b>}
+ {d==='pending'&&<b className="ao-nav-count">{p.pending.toLocaleString(p.ar?'ar':'en')}</b>}</button></div>)}</nav>
  <footer><button aria-current={p.active==='settings'?'page':undefined} onClick={()=>navigate('settings')} aria-label={t('الإعدادات','Settings')}><Settings/><span>{t('الإعدادات','Settings')}</span></button>
  <button onClick={p.exit} aria-label={demo?t('إنهاء المعاينة','Exit preview'):t('خروج','Sign out')}><LogOut/><span>{demo?t('إنهاء المعاينة','Exit preview'):t('تسجيل الخروج','Sign out')}</span></button></footer>
  </aside>
@@ -77,6 +81,7 @@ export default function WorkspaceDashboard(p:Props){
   const mins=Math.max(0,Math.floor((now-Date.parse(s))/60000));
   return mins<1?t('الآن','Now'):new Intl.RelativeTimeFormat(lang,{style:'narrow'}).format(-Math.floor(mins/(mins<60?1:mins<1440?60:1440)),mins<60?'minute':mins<1440?'hour':'day');
  }
+ const newInquiries=leads.filter(l=>l.status==='new').length;
  const queue=newest(homes.filter(h=>h.approval_status==='pending')),recent=newest(leads);
  const links=sidebarLinks(p.access,t);
  const labels=Object.fromEntries(links.map(([key,,label])=>[key,label]));
@@ -117,7 +122,7 @@ export default function WorkspaceDashboard(p:Props){
  const switchMenu=(s:string)=>pop(popup===s?'':s);
  return <div className={'ao'+(p.collapsed?' compact':'')+(drawer?' expanded':'')}>
  {drawer&&<button ref={drawerClose} className="ao-mask" aria-label={t('إغلاق','Close')} onClick={closeDrawer}/>}
- <WorkspaceSidebar access={p.access} ar={ar} demo={demo} active={p.active} pending={queue.length}
+ <WorkspaceSidebar access={p.access} ar={ar} demo={demo} active={p.active} pending={queue.length} newInquiries={newInquiries}
  home={p.home} exit={()=>{dismiss();p.exit()}} navigate={navigate}/>
  <div className="ao-main" inert={drawer}>
  <header ref={header} onBlur={event=>{if(event.relatedTarget&&!event.currentTarget.contains(event.relatedTarget))pop('')}}>
@@ -125,8 +130,8 @@ export default function WorkspaceDashboard(p:Props){
  <div className="ao-search"><Search/><input type="search" aria-label={title} placeholder={t('بحث','Search')} value={query} onFocus={()=>pop('search')} onChange={e=>{search(e.target.value);pop('search')}} onKeyDown={e=>{if(e.key==='Enter')chooseResult(results[0])}}/>
  {popup==='search'&&q&&<div className="ao-pop">{results.length?results.map((r,i)=><button key={i} onClick={()=>chooseResult(r)}><bdi>{r.title}</bdi><small>{r.kind}</small></button>):t('لا توجد نتائج','No results')}</div>}</div>
  <button onClick={()=>{pop('');p.language()}}><Globe/>{ar?'EN':'عربي'}</button>
- <div className="ao-menu"><button aria-label={t('التنبيهات','Updates')} aria-expanded={popup==='updates'} onClick={()=>switchMenu('updates')}><Bell/>{(queue.length>0||leads.some(l=>l.status==='new'))&&<i/>}</button>
- {popup==='updates'&&<div className="ao-pop">{p.access.listings&&<button onClick={()=>navigate('pending')}>{labels.pending} <b>{queue.length}</b></button>}<button onClick={()=>navigate('leads')}>{t('استفسارات جديدة','New inquiries')} <b>{leads.filter(l=>l.status==='new').length}</b></button></div>}</div>
+ <div className="ao-menu"><button aria-label={t('التنبيهات','Updates')} aria-expanded={popup==='updates'} onClick={()=>switchMenu('updates')}><Bell/>{(queue.length>0||newInquiries>0)&&<i/>}</button>
+ {popup==='updates'&&<div className="ao-pop">{p.access.listings&&<button onClick={()=>navigate('pending')}>{labels.pending} <b>{queue.length}</b></button>}<button onClick={()=>navigate('leads')}>{t('استفسارات جديدة','New inquiries')} <b>{newInquiries.toLocaleString(ar?'ar':'en')}</b></button></div>}</div>
  <div className="ao-menu ao-user"><button onClick={()=>switchMenu('profile')} aria-expanded={popup==='profile'}>
  <span className="ao-avatar">{p.photo?<img src={p.photo} alt=""/>:initials(p.name)}</span><span className="ao-person"><strong>{p.name}</strong><small>{p.roleLabel}</small></span><ChevronDown size={16}/></button>
  {popup==='profile'&&<div className="ao-pop"><button onClick={()=>navigate('settings')}><Settings/>{t('حسابي','My account')}</button><button disabled={p.loading} onClick={()=>{pop('');p.reload()}}><RefreshCw/>{t('تحديث','Refresh')}</button><button onClick={p.home}>{t('زيارة الموقع','Visit website')}</button><button onClick={()=>{pop('');p.exit()}}><LogOut/>{demo?t('إنهاء المعاينة','Exit preview'):t('تسجيل الخروج','Sign out')}</button></div>}</div>
