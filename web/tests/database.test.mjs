@@ -230,3 +230,14 @@ test('showcase ties new teams and follow-ups to the published homes without dele
  await assert.rejects(db.exec(seed),/Existing inquiries/);
  await db.exec('rollback');
 });
+
+test('only administrators can read a selected account email',async()=>{
+ await db.exec('reset role');
+ await db.exec(await readFile(new URL('../supabase/019_admin_user_email.sql',import.meta.url),'utf8'));
+ const target=crypto.randomUUID();
+ await db.query('insert into auth.users(id,email) values($1,$2)',[target,'selected@example.com']);
+ const lookup=`select public.admin_user_email('${target}') as email`;
+ assert.equal((await as('authenticated',ids.admin,lookup)).rows[0].email,'selected@example.com');
+ assert.equal((await as('authenticated',ids.stranger,lookup)).rows[0].email,null);
+ await assert.rejects(as('anon',null,lookup),/permission denied/);
+});

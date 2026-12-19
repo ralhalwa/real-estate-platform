@@ -1,6 +1,7 @@
 'use client';
 import {WorkspaceAction} from './WorkspaceAction';
-import {useState} from 'react';
+import {supabase} from '@/lib/supabase';
+import {useEffect,useState} from 'react';
 import {Archive,ArrowLeft,Building2,ChevronLeft,ChevronRight,Inbox,Landmark,Pencil,Plus,Search,ShieldCheck,UserRound,Users} from 'lucide-react';
 import type {Person,Language,OfficeMember,Office,Listing,Lead} from '@/lib/model';
 
@@ -11,6 +12,19 @@ type Props={
  onCreate:()=>void;onEdit:(person:Person,office?:string)=>void;onRemove:(person:Person)=>void;
  onRole:(id:string,role:string,enabled:boolean)=>void;onStatus:(person:Person)=>void;
 };
+function AccountEmail({id,ar}:{id:string;ar:boolean}){
+ const [email,setEmail]=useState<string|null|undefined>();
+ useEffect(()=>{
+  let current=true;
+  void supabase.rpc('admin_user_email',{target_id:id}).then(({data,error})=>{
+   if(current)setEmail(error?null:data||'');
+  });
+  return ()=>{current=false};
+ },[id]);
+ return <div className="up-email"><small>{ar?'البريد الإلكتروني':'Email'}</small>
+  <strong aria-live="polite">{email===undefined?'…':email===null?(ar?'تعذر تحميل البريد الإلكتروني':'Could not load email'):email?<bdi dir="ltr">{email}</bdi>:(ar?'غير مضاف':'Not provided')}</strong>
+ </div>;
+}
 const size=8;
 export default function PeoplePanel(p:Props){
  const {people,memberships,roles,offices,userId,busy}=p;
@@ -50,6 +64,7 @@ export default function PeoplePanel(p:Props){
    <button className="pd-button" disabled={busy} onClick={()=>p.onEdit(person)}><Pencil size={16}/>{t('تعديل المستخدم','Edit user')}</button></div>
    <div className="pd-layout"><div>
     <div className="pd-card"><h2><UserRound size={18}/>{t('معلومات الحساب','Account information')}</h2>
+    {!p.demo&&userId&&admins.has(userId)&&<AccountEmail key={person.id} id={person.id} ar={ar}/>}
     <div className="up-facts"><div><small>{t('الهاتف','Phone')}</small><strong><bdi>{person.phone||t('غير مضاف','Not provided')}</bdi></strong></div>
     <div><small>{t('تاريخ التسجيل','Joined')}</small><strong>{date(person)}</strong></div>
     <div><small><Building2 size={15}/>{t('العقارات المسندة','Assigned properties')}</small><strong>{p.homes.filter(h=>h.agent_user_id===person.id).length}</strong></div>
