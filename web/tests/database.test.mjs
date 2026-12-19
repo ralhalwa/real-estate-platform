@@ -215,3 +215,18 @@ test('admins can rename linked locations and delete only unused ones',async()=>{
  assert.deepEqual(linked.rows,[{city:'حماة الجديدة',approval_status:'approved'}]);
  await assert.rejects(admin("delete from public.locations where name='حماة الجديدة'"),/foreign key/);
 });
+
+test('showcase ties new teams and follow-ups to the published homes without deleting history',async()=>{
+ await db.exec("reset role; alter table auth.users add column banned_until timestamptz,add column created_at timestamptz,add column updated_at timestamptz");
+ const source=await readFile(new URL('../lib/sample-homes.ts',import.meta.url),'utf8');
+ const seed=await readFile(new URL('../supabase/scripts/showcase.sql',import.meta.url),'utf8');
+ await db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids.admin]);
+ for(const [,title,district] of source.matchAll(/title:'([^']+)',city:'[^']+',district:'([^']+)'/g)){
+  await db.query(`insert into public.listings(agent_user_id,title,description,city,district,purpose,property_type,price,area_sqm,image_urls,approval_status)
+  values($1,$2,'A sample home for a guided visit','دمشق',$3,'sale','house',100,150,array['photo'],'approved')`,[ids.agent,title+' · Demo',district]);
+ }
+ await db.exec(seed);
+ assert.equal((await owner('select count(*)::int n from public.lead_notes join private.showcase_original_owners h on h.id=(select listing_id from public.leads where id=lead_id)')).rows[0].n,9);
+ await assert.rejects(db.exec(seed),/Existing inquiries/);
+ await db.exec('rollback');
+});
