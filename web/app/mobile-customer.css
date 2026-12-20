@@ -484,3 +484,22 @@ body.customer-app {
 .customer-app .sent-contact strong{display:block;margin-block-end:4px}
 .customer-inquiry .sent-message.demo-reply p{background:#f3eee4;color:#102542}
 .customer-inquiry .sent-message.demo-reply header span{background:#f3eee4;color:#79561c}
+
+body.customer-app .customer-launch {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #faf9f6;
+}
+.customer-launch img {
+  width: min(56vw, 232px);
+  height: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .customer-launch img { animation: makan-launch 360ms ease-out; }
+  @keyframes makan-launch {
+    from { opacity: .55; transform: scale(.96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+}
