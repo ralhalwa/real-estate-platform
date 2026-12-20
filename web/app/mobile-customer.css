@@ -491,26 +491,25 @@ body.customer-app .customer-launch {
   inset: 0;
   display: grid;
   place-items: center;
+  touch-action: none;
+}
+.customer-launch > span {
+  position: absolute;
+  inset: 0;
   background: #faf9f6;
 }
 .customer-launch img {
+  position: relative;
   width: min(56vw, 232px);
   height: auto;
+  aspect-ratio: 1035 / 407;
+  will-change: transform;
 }
+.customer-launch ~ .customer-app-header .makan-logo { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
-  .customer-launch img { animation: makan-launch 950ms cubic-bezier(.22,1,.36,1); }
-  @keyframes makan-launch {
-    from { opacity: .15; transform: translateY(8px) scale(.9); }
-    to { opacity: 1; transform: scale(1); }
+  .customer-launch img { animation: makan-arrive 850ms cubic-bezier(.2,.7,.3,1); }
+  @keyframes makan-arrive {
+    from { opacity: 0; transform: translateY(6px) scale(.97); }
+    to { opacity: 1; transform: none; }
   }
-}
-.customer-launch[data-leaving="true"] {
-  pointer-events: none;
-  animation: makan-reveal 550ms ease-in-out forwards;
-}
-@keyframes makan-reveal {
-  to { opacity: 0; visibility: hidden; transform: scale(1.05); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .customer-launch[data-leaving="true"] { display: none; }
 }

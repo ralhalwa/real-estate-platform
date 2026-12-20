@@ -1,6 +1,7 @@
 'use client';
 import {useState,useEffect,useCallback,useRef,useId,type FormEvent} from 'react';
 import type {User} from '@supabase/supabase-js';
+import CustomerLaunch from '@/components/CustomerLaunch';
 import CustomerLegal, {LegalSections} from '@/components/CustomerLegal';
 import CustomerAuthForm, {type AuthMode} from '@/components/CustomerAuthForm';
 import CustomerProperty from '@/components/CustomerProperty';
@@ -975,24 +976,10 @@ export default function Makan(){
   save={saveWorkspaceProfile} picture={saveWorkspacePicture} reset={requestWorkspaceReset} exit={requestWorkspaceExit}/>:
   <button className="ao-add" onClick={()=>void load()}>{t('إعادة تحميل الحساب','Reload profile')}</button>;
  const starting=(!authReady||(!dataReady&&!schemaMissing&&!error&&!demo));
- const [launchPhase,setLaunchPhase]=useState<'hold'|'ready'|'done'>(mobileCustomer?'hold':'done');
- useEffect(()=>{
-  if(launchPhase!=='hold')return;
-  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-   setLaunchPhase('done');
-   return;
-  }
-  const timer=window.setTimeout(()=>setLaunchPhase('ready'),2000);
-  return ()=>window.clearTimeout(timer);
- },[launchPhase]);
- const launching=mobileCustomer&&view==='dashboard'&&(starting||launchPhase==='hold');
+ const mobileDashboard=mobileCustomer&&view==='dashboard';
  return <>
- {mobileCustomer&&view==='dashboard'&&(launching||launchPhase==='ready')&&
-  <div className="customer-launch" data-leaving={!launching} role="status" aria-label={t('جارٍ فتح مكان','Opening MAKAN')}
-   onAnimationEnd={event=>{if(event.animationName==='makan-reveal')setLaunchPhase('done')}}>
-   <img src="/makan-logo.svg" alt="MAKAN Property Solutions" width="218" height="86" fetchPriority="high"/>
-  </div>}
- {!launching&&<LocationContext.Provider value={names}>
+ {mobileCustomer&&<CustomerLaunch active={mobileDashboard} ready={!starting} label={t('جارٍ فتح مكان','Opening MAKAN')}/>}
+ {(!mobileDashboard||!starting)&&<LocationContext.Provider value={names}>
  <a className="skip-link" href="#content">{t('انتقل إلى المحتوى','Skip to content')}</a>
  {mobileCustomer&&!propertyPage&&<header className="customer-app-header">
   <button className="brand-link" onClick={()=>openCustomerPage('explore')} aria-label={t('استكشف العقارات','Explore properties')}><MakanLogo/></button>
