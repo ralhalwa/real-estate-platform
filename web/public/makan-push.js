@@ -17,7 +17,7 @@ self.addEventListener('push',event=>{
  const details=typeof data.event==='object'?data.event:null;
  const status=(labels[details?.type||data.event]||['Inquiry updated','تم تحديث الاستفسار'])[data.ar?1:0];
  const body=details?[details.agent,details.property].filter(Boolean).join(' · ')||status:status;
- event.waitUntil(self.registration.showNotification(details?'MAKAN · '+status:'MAKAN',{body,dir:data.ar?'rtl':'ltr',icon:'/makan-192.png',tag:data.id}));
+ event.waitUntil(self.registration.showNotification(details?'MAKAN · '+status:'MAKAN',{body,dir:data.ar?'rtl':'ltr',icon:'/makan-192.png?v=2',tag:data.id}));
 });
 self.addEventListener('notificationclick',event=>{
  event.notification.close();
