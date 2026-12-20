@@ -975,12 +975,24 @@ export default function Makan(){
   save={saveWorkspaceProfile} picture={saveWorkspacePicture} reset={requestWorkspaceReset} exit={requestWorkspaceExit}/>:
   <button className="ao-add" onClick={()=>void load()}>{t('إعادة تحميل الحساب','Reload profile')}</button>;
  const starting=(!authReady||(!dataReady&&!schemaMissing&&!error&&!demo));
- if(mobileCustomer&&view==='dashboard'&&starting){
-  return <main className="customer-launch" role="status" aria-label={t('جارٍ فتح مكان','Opening MAKAN')}>
+ const [launchPhase,setLaunchPhase]=useState<'hold'|'ready'|'done'>(mobileCustomer?'hold':'done');
+ useEffect(()=>{
+  if(launchPhase!=='hold')return;
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+   setLaunchPhase('done');
+   return;
+  }
+  const timer=window.setTimeout(()=>setLaunchPhase('ready'),2000);
+  return ()=>window.clearTimeout(timer);
+ },[launchPhase]);
+ const launching=mobileCustomer&&view==='dashboard'&&(starting||launchPhase==='hold');
+ return <>
+ {mobileCustomer&&view==='dashboard'&&(launching||launchPhase==='ready')&&
+  <div className="customer-launch" data-leaving={!launching} role="status" aria-label={t('جارٍ فتح مكان','Opening MAKAN')}
+   onAnimationEnd={event=>{if(event.animationName==='makan-reveal')setLaunchPhase('done')}}>
    <img src="/makan-logo.svg" alt="MAKAN Property Solutions" width="218" height="86" fetchPriority="high"/>
-  </main>;
- }
- return <LocationContext.Provider value={names}>
+  </div>}
+ {!launching&&<LocationContext.Provider value={names}>
  <a className="skip-link" href="#content">{t('انتقل إلى المحتوى','Skip to content')}</a>
  {mobileCustomer&&!propertyPage&&<header className="customer-app-header">
   <button className="brand-link" onClick={()=>openCustomerPage('explore')} aria-label={t('استكشف العقارات','Explore properties')}><MakanLogo/></button>
@@ -1330,5 +1342,6 @@ export default function Makan(){
    onOpen={()=>{if(leadProperty){setLeadDetail(null);setNotes([]);openListing(leadProperty)}}}/>
  </Modal>}
  {notice&&<div className="toast" role="status"><CheckCircle2 size={18}/><span>{notice}</span><button aria-label={t('إغلاق','Close')} onClick={()=>setNotice('')}><X size={16}/></button></div>}
- </LocationContext.Provider>
+ </LocationContext.Provider>}
+ </>
 }

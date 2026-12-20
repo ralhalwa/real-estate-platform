@@ -487,6 +487,7 @@ body.customer-app {
 
 body.customer-app .customer-launch {
   position: fixed;
+  z-index: 10000;
   inset: 0;
   display: grid;
   place-items: center;
@@ -497,9 +498,19 @@ body.customer-app .customer-launch {
   height: auto;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .customer-launch img { animation: makan-launch 360ms ease-out; }
+  .customer-launch img { animation: makan-launch 950ms cubic-bezier(.22,1,.36,1); }
   @keyframes makan-launch {
-    from { opacity: .55; transform: scale(.96); }
+    from { opacity: .15; transform: translateY(8px) scale(.9); }
     to { opacity: 1; transform: scale(1); }
   }
+}
+.customer-launch[data-leaving="true"] {
+  pointer-events: none;
+  animation: makan-reveal 550ms ease-in-out forwards;
+}
+@keyframes makan-reveal {
+  to { opacity: 0; visibility: hidden; transform: scale(1.05); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .customer-launch[data-leaving="true"] { display: none; }
 }
